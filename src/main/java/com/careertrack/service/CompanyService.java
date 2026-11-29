@@ -6,11 +6,11 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
-import com.careertrack.model.Company;
-import com.careertrack.dto.CompanyListItem;
-import com.careertrack.repository.CompanyRepository;
-import com.careertrack.repository.ApplicationRepository;
 import com.careertrack.dto.ApplicationListItem;
+import com.careertrack.dto.CompanyListItem;
+import com.careertrack.model.Company;
+import com.careertrack.repository.ApplicationRepository;
+import com.careertrack.repository.CompanyRepository;
 
 /**
  * 企業情報に関する業務処理を担当するServiceクラス
@@ -25,6 +25,7 @@ public class CompanyService {
      * 企業情報のRepository
      */
     private final CompanyRepository companyRepository;
+
     /**
      * 応募情報Repository
      */
@@ -76,10 +77,7 @@ public class CompanyService {
     public String update(String userId, String companyId, Company company) {
 
         // 企業IDの入力チェック
-        if (!StringUtils.hasText(companyId)) {
-            throw new IllegalArgumentException(
-                    "企業IDが指定されていません。");
-        }
+        validateCompanyId(companyId);
 
         // 自分の企業情報として存在するか確認する
         Company existingCompany = companyRepository.findById(
@@ -138,11 +136,8 @@ public class CompanyService {
      */
     public void delete(String userId, String companyId) {
 
-        // 企業IDを確認する
-        if (!StringUtils.hasText(companyId)) {
-            throw new IllegalArgumentException(
-                    "企業IDが指定されていません。");
-        }
+        // 企業IDの入力チェック
+        validateCompanyId(companyId);
 
         // 削除対象の企業が存在するか確認する
         if (!companyRepository.existsById(userId, companyId)) {
@@ -151,7 +146,10 @@ public class CompanyService {
         }
 
         // 企業に紐付いている応募情報を取得する
-        List<ApplicationListItem> applications = applicationRepository.findByCompanyId(userId, companyId);
+        List<ApplicationListItem> applications =
+            applicationRepository.findByCompanyId(
+                    userId,
+                    companyId);
 
         // 応募情報が存在する場合は削除を禁止する
         if (!applications.isEmpty()) {
@@ -185,5 +183,18 @@ public class CompanyService {
 
         // 企業名の前後の空白を除去する
         company.setCompanyName(company.getCompanyName().trim());
+    }
+
+    /**
+     * 企業IDの入力値を検証する。
+     *
+     * @param companyId 検証する企業ID
+     */
+    private void validateCompanyId(String companyId) {
+
+        if (!StringUtils.hasText(companyId)) {
+            throw new IllegalArgumentException(
+                    "企業IDが指定されていません。");
+        }
     }
 }

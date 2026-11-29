@@ -1,18 +1,18 @@
 package com.careertrack.service;
 
+import java.time.LocalDate;
+import java.util.Comparator;
 import java.util.Date;
 import java.util.List;
-import java.time.LocalDate;
-import java.time.ZoneId;
-import java.util.Comparator;
 
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
-import com.careertrack.model.Interview;
-import com.careertrack.repository.InterviewRepository;
 import com.careertrack.dto.CompanyListItem;
+import com.careertrack.model.Interview;
 import com.careertrack.repository.CompanyRepository;
+import com.careertrack.repository.InterviewRepository;
+import com.careertrack.util.DateUtils;
 
 /**
  * 面談・面接情報を管理するServiceクラス。
@@ -27,20 +27,21 @@ import com.careertrack.repository.CompanyRepository;
 public class InterviewService {
 
     /**
-     * 面談・面接情報を管理するRepository
-     */
-    private final InterviewRepository interviewRepository;
-    /**
-     * 企業情報を管理するRepository
-     */
-    private final CompanyRepository companyRepository;
-
-    /**
      * 面談・面接予定の前後に確保する時間（ミリ秒）。
      *
      * 1時間 = 60分 × 60秒 × 1000ミリ秒
      */
-    private static final long INTERVIEW_INTERVAL_MILLIS = 60 * 60 * 1000;
+    private static final long INTERVIEW_INTERVAL_MILLIS = 60L * 60 * 1000;
+
+    /**
+     * 面談・面接情報を管理するRepository
+     */
+    private final InterviewRepository interviewRepository;
+
+    /**
+     * 企業情報を管理するRepository
+     */
+    private final CompanyRepository companyRepository;
 
     /**
      * コンストラクタ。
@@ -96,7 +97,9 @@ public class InterviewService {
     public List<Interview> findAll(String userId, String companyId) {
 
         // 指定企業の面談・面接情報を取得する
-        List<Interview> interviews = interviewRepository.findAll(userId, companyId);
+        List<Interview> interviews = interviewRepository.findAll(
+                userId,
+                companyId);
 
         // 本日の日付を取得する
         LocalDate today = LocalDate.now();
@@ -143,9 +146,7 @@ public class InterviewService {
         }
 
         // 日時から年月日を取得する
-        LocalDate interviewDate = interviewDateTime.toInstant()
-                .atZone(ZoneId.systemDefault())
-                .toLocalDate();
+        LocalDate interviewDate = DateUtils.toLocalDate(interviewDateTime);
 
         // 本日の予定
         if (interviewDate.equals(today)) {
@@ -209,7 +210,13 @@ public class InterviewService {
      * @param companyId 企業ID
      * @param interview 更新する面談・面接情報
      */
-    public void update(String userId, String companyId, Interview interview) {
+    public void update(
+            String userId,
+            String companyId,
+            Interview interview) {
+
+        // 面談・面接情報が指定されていることを確認する
+        validateInterviewNotNull(interview);
 
         // 更新前の情報を取得する
         Interview existingInterview = interviewRepository.findById(
@@ -256,11 +263,8 @@ public class InterviewService {
      */
     private void validateInterview(Interview interview) {
 
-        // 面談・面接情報そのものがnullでないか確認する
-        if (interview == null) {
-            throw new IllegalArgumentException(
-                    "面談・面接情報が指定されていません。");
-        }
+        // 面談・面接情報が指定されていることを確認する
+        validateInterviewNotNull(interview);
 
         // 面談・面接名の必須チェック
         if (!StringUtils.hasText(interview.getInterviewName())) {
@@ -394,6 +398,19 @@ public class InterviewService {
                             "既に別の企業を含む面談・面接予定が前後1時間以内に登録されています。");
                 }
             }
+        }
+    }
+
+    /**
+     * 面談・面接情報が指定されていることを確認する。
+     *
+     * @param interview 検証対象の面談・面接情報
+     */
+    private void validateInterviewNotNull(Interview interview) {
+
+        if (interview == null) {
+            throw new IllegalArgumentException(
+                    "面談・面接情報が指定されていません。");
         }
     }
 }

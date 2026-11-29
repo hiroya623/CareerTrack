@@ -1,8 +1,6 @@
-
 package com.careertrack.service;
 
 import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.Date;
@@ -17,6 +15,7 @@ import com.careertrack.dto.TaskListItem;
 import com.careertrack.model.Document;
 import com.careertrack.model.Interview;
 import com.careertrack.model.Reply;
+import com.careertrack.util.DateUtils;
 
 /**
  * タスク一覧に表示する情報を取得・集約するServiceクラス。
@@ -133,12 +132,11 @@ public class TaskService {
             }
 
             // タスク一覧表示用DTOを生成
-            TaskListItem task = new TaskListItem();
+            TaskListItem task = createTask(
+                    application.getId(),
+                    "APPLICATION",
+                    company);
 
-            task.setSourceId(application.getId());
-            task.setTaskType("APPLICATION");
-            task.setCompanyId(company.getId());
-            task.setCompanyName(company.getCompanyName());
             task.setTitle(title);
             task.setJobTitle(application.getJobTitle());
             task.setStatus(status);
@@ -186,33 +184,21 @@ public class TaskService {
             Date deadlineDate = reply.getDeadlineDate();
 
             // タスク一覧表示用DTOを生成
-            TaskListItem task = new TaskListItem();
+            TaskListItem task = createTask(
+                    reply.getId(),
+                    "REPLY",
+                    company);
 
-            task.setSourceId(reply.getId());
-            task.setTaskType("REPLY");
-            task.setCompanyId(company.getId());
-            task.setCompanyName(company.getCompanyName());
             task.setTitle(reply.getReplyTitle());
             task.setJobTitle(application.getJobTitle());
             task.setStatus(reply.getReplyStatus());
-            task.setPlannedDate(plannedDate);
-            task.setDeadlineDate(deadlineDate);
 
-            // 返信期限を超過しているか確認
-            if (deadlineDate != null) {
-
-                task.setDeadlineOverdue(
-                        toLocalDate(deadlineDate)
-                                .isBefore(today));
-            }
-
-            // 返信予定日を超過しているか確認
-            if (plannedDate != null) {
-
-                task.setPlannedDateOverdue(
-                        toLocalDate(plannedDate)
-                                .isBefore(today));
-            }
+            // 予定日・期限日と超過状態を設定する
+            setTaskDates(
+                    task,
+                    plannedDate,
+                    deadlineDate,
+                    today);
 
             // タスク一覧に追加
             tasks.add(task);
@@ -250,35 +236,22 @@ public class TaskService {
             Date deadlineDate = document.getDeadlineDate();
 
             // タスク一覧表示用DTOを生成
-            TaskListItem task = new TaskListItem();
-
-            task.setSourceId(document.getId());
-            task.setTaskType("DOCUMENT");
-            task.setCompanyId(company.getId());
-            task.setCompanyName(company.getCompanyName());
+            TaskListItem task = createTask(
+                    document.getId(),
+                    "DOCUMENT",
+                    company);
 
             task.setTitle(
                     document.getDocumentName() + "の提出");
 
             task.setStatus(document.getSubmissionStatus());
-            task.setPlannedDate(plannedDate);
-            task.setDeadlineDate(deadlineDate);
 
-            // 提出期限を超過しているか確認
-            if (deadlineDate != null) {
-
-                task.setDeadlineOverdue(
-                        toLocalDate(deadlineDate)
-                                .isBefore(today));
-            }
-
-            // 提出予定日を超過しているか確認
-            if (plannedDate != null) {
-
-                task.setPlannedDateOverdue(
-                        toLocalDate(plannedDate)
-                                .isBefore(today));
-            }
+            // 予定日・期限日と超過状態を設定する
+            setTaskDates(
+                    task,
+                    plannedDate,
+                    deadlineDate,
+                    today);
 
             tasks.add(task);
         }
@@ -311,20 +284,15 @@ public class TaskService {
             }
 
             // 昨日以前の面談・面接は除外
-            if (toLocalDate(interviewDateTime)
-                    .isBefore(today)) {
-
+            if (isOverdue(interviewDateTime, today)) {
                 continue;
             }
 
             // タスク一覧表示用DTOを生成
-            TaskListItem task = new TaskListItem();
-
-            task.setSourceId(interview.getId());
-            task.setTaskType("INTERVIEW");
-            task.setCompanyId(company.getId());
-            task.setCompanyName(company.getCompanyName());
-            task.setTitle(interview.getInterviewName());
+            TaskListItem task = createTask(
+                    interview.getId(),
+                    "INTERVIEW",
+                    company);
 
             // 対面・オンラインの実施形式を設定
             task.setStatus(interview.getInterviewFormat());
@@ -409,12 +377,12 @@ public class TaskService {
             TaskListItem task,
             LocalDate today) {
 
-        // 提出期限超過
+        // 期限超過
         if (task.isDeadlineOverdue()) {
             return 0;
         }
 
-        // 提出予定日超過
+        // 予定日超過
         if (task.isPlannedDateOverdue()) {
             return 1;
         }
@@ -428,7 +396,7 @@ public class TaskService {
         }
 
         // 本日の予定・期限
-        if (toLocalDate(sortDate).equals(today)) {
+        if (DateUtils.toLocalDate(sortDate).equals(today)) {
             return 2;
         }
 
@@ -469,14 +437,65 @@ public class TaskService {
     }
 
     /**
-     * Date型をLocalDate型に変換する。
+     * タスク一覧表示用DTOの基本情報を生成する。
      *
-     * 時刻を除外して日付単位で比較するために使用する。
+     * @param sourceId 元情報のID
+     * @param taskType タスクの種類
+     * @param company  関連企業情報
+     * @return 基本情報を設定したタスクDTO
      */
-    private LocalDate toLocalDate(Date date) {
+    private TaskListItem createTask(
+            String sourceId,
+            String taskType,
+            CompanyListItem company) {
 
-        return date.toInstant()
-                .atZone(ZoneId.systemDefault())
-                .toLocalDate();
+        TaskListItem task = new TaskListItem();
+
+        task.setSourceId(sourceId);
+        task.setTaskType(taskType);
+        task.setCompanyId(company.getId());
+        task.setCompanyName(company.getCompanyName());
+
+        return task;
+    }
+
+    /**
+     * タスクの予定日・期限日と超過状態を設定する。
+     *
+     * @param task         設定対象のタスク
+     * @param plannedDate  予定日
+     * @param deadlineDate 期限日
+     * @param today        本日の日付
+     */
+    private void setTaskDates(
+            TaskListItem task,
+            Date plannedDate,
+            Date deadlineDate,
+            LocalDate today) {
+
+        task.setPlannedDate(plannedDate);
+        task.setDeadlineDate(deadlineDate);
+
+        task.setDeadlineOverdue(
+                isOverdue(deadlineDate, today));
+
+        task.setPlannedDateOverdue(
+                isOverdue(plannedDate, today));
+    }
+
+    /**
+     * 指定された日付が基準日を超過しているか判定する。
+     *
+     * @param date  判定対象の日付
+     * @param today 基準日
+     * @return 日付を超過している場合はtrue
+     */
+    private boolean isOverdue(
+            Date date,
+            LocalDate today) {
+
+        return DateUtils.isOverdue(
+                DateUtils.toLocalDate(date),
+                today);
     }
 }

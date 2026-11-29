@@ -1,17 +1,16 @@
-
 package com.careertrack.service;
 
+import java.time.LocalDate;
+import java.util.Comparator;
 import java.util.Date;
 import java.util.List;
-import java.time.LocalDate;
-import java.time.ZoneId;
-import java.util.Comparator;
 
 import org.springframework.stereotype.Service;
 
 import com.careertrack.model.Document;
 import com.careertrack.repository.CompanyRepository;
 import com.careertrack.repository.DocumentRepository;
+import com.careertrack.util.DateUtils;
 
 /**
  * 企業ごとの書類提出情報を管理するServiceクラス。
@@ -103,9 +102,6 @@ public class DocumentService {
             String documentId,
             Document document) {
 
-        // 企業の存在を確認する
-        validateCompany(userId, companyId);
-
         // 更新対象の書類情報を取得する
         Document existingDocument = findById(
                 userId,
@@ -180,7 +176,9 @@ public class DocumentService {
         validateCompany(userId, companyId);
 
         // 指定企業の書類情報を取得する
-        List<Document> documents = documentRepository.findAll(userId, companyId);
+        List<Document> documents = documentRepository.findAll(
+                userId,
+                companyId);
 
         // 本日の日付を取得する
         LocalDate today = LocalDate.now();
@@ -220,24 +218,23 @@ public class DocumentService {
             LocalDate today) {
 
         // 提出済みの書類は未提出の書類より後ろに表示する
-        if ("SUBMITTED".equals(document.getSubmissionStatus())) {
+        if (isSubmitted(document)) {
             return 5;
         }
 
         // 提出期限日と提出予定日を取得する
-        LocalDate deadlineDate = toLocalDate(document.getDeadlineDate());
+        LocalDate deadlineDate = DateUtils.toLocalDate(
+                document.getDeadlineDate());
 
-        LocalDate plannedDate = toLocalDate(document.getPlannedSubmissionDate());
+        LocalDate plannedDate = DateUtils.toLocalDate(document.getPlannedSubmissionDate());
 
         // 提出期限日を超過している場合
-        if (deadlineDate != null
-                && deadlineDate.isBefore(today)) {
+        if (DateUtils.isOverdue(deadlineDate, today)) {
             return 1;
         }
 
         // 提出予定日を超過している場合
-        if (plannedDate != null
-                && plannedDate.isBefore(today)) {
+        if (DateUtils.isOverdue(plannedDate, today)) {
             return 2;
         }
 
@@ -269,23 +266,21 @@ public class DocumentService {
 
         // 提出済みの書類は実際の提出日で並び替えるため、
         // このメソッドではnullを返す
-        if ("SUBMITTED".equals(document.getSubmissionStatus())) {
+        if (isSubmitted(document)) {
             return null;
         }
 
-        LocalDate deadlineDate = toLocalDate(document.getDeadlineDate());
+        LocalDate deadlineDate = DateUtils.toLocalDate(document.getDeadlineDate());
 
-        LocalDate plannedDate = toLocalDate(document.getPlannedSubmissionDate());
+        LocalDate plannedDate = DateUtils.toLocalDate(document.getPlannedSubmissionDate());
 
         // 提出期限超過の場合は提出期限日を使用する
-        if (deadlineDate != null
-                && deadlineDate.isBefore(today)) {
+        if (DateUtils.isOverdue(deadlineDate, today)) {
             return deadlineDate;
         }
 
         // 提出予定日超過の場合は提出予定日を使用する
-        if (plannedDate != null
-                && plannedDate.isBefore(today)) {
+        if (DateUtils.isOverdue(plannedDate, today)) {
             return plannedDate;
         }
 
@@ -303,25 +298,6 @@ public class DocumentService {
         return deadlineDate.isBefore(plannedDate)
                 ? deadlineDate
                 : plannedDate;
-    }
-
-    /**
-     * Date型の日付をLocalDate型に変換する。
-     *
-     * 時刻を除外し、年月日だけで比較するために使用する。
-     *
-     * @param date 変換対象の日付
-     * @return 変換後の日付。未設定の場合はnull
-     */
-    private LocalDate toLocalDate(Date date) {
-
-        if (date == null) {
-            return null;
-        }
-
-        return date.toInstant()
-                .atZone(ZoneId.systemDefault())
-                .toLocalDate();
     }
 
     /**
@@ -402,7 +378,7 @@ public class DocumentService {
      */
     private void validateSubmissionDate(Document document) {
 
-        if ("SUBMITTED".equals(document.getSubmissionStatus())) {
+        if (isSubmitted(document)) {
 
             if (document.getSubmittedDate() == null) {
                 throw new IllegalArgumentException(
@@ -413,5 +389,16 @@ public class DocumentService {
 
             document.setSubmittedDate(null);
         }
+    }
+
+    /**
+     * 書類が提出済みかどうかを判定する。
+     *
+     * @param document 判定対象の書類情報
+     * @return 提出済みの場合はtrue
+     */
+    private boolean isSubmitted(Document document) {
+
+        return "SUBMITTED".equals(document.getSubmissionStatus());
     }
 }

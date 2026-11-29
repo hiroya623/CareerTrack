@@ -1,7 +1,7 @@
-
 package com.careertrack.controller;
 
 import java.time.LocalDate;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -10,24 +10,24 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
-import org.springframework.web.bind.annotation.PathVariable;
 
+import com.careertrack.dto.ApplicationListItem;
 import com.careertrack.dto.CompanyListItem;
 import com.careertrack.model.Company;
-import com.careertrack.service.CompanyService;
-import com.careertrack.service.UserService;
-import com.careertrack.service.ApplicationService;
-import com.careertrack.dto.ApplicationListItem;
-import com.careertrack.model.StatusHistory;
-import com.careertrack.service.DocumentService;
 import com.careertrack.model.Document;
-import com.careertrack.service.InterviewService;
 import com.careertrack.model.Interview;
-import com.careertrack.service.ReplyService;
 import com.careertrack.model.Reply;
+import com.careertrack.model.StatusHistory;
+import com.careertrack.service.ApplicationService;
+import com.careertrack.service.CompanyService;
+import com.careertrack.service.DocumentService;
+import com.careertrack.service.InterviewService;
+import com.careertrack.service.ReplyService;
+import com.careertrack.service.UserService;
 
 /**
  * 企業情報に関する画面・リクエストを管理するController
@@ -168,16 +168,16 @@ public class CompanyController {
         List<Interview> interviews = interviewService.findAll(userId, companyId);
 
         // 応募情報ごとのステータス変更履歴を格納する
-        Map<String, List<StatusHistory>> statusHistories = new java.util.LinkedHashMap<>();
+        Map<String, List<StatusHistory>> statusHistories = new LinkedHashMap<>();
 
         // 応募情報ごとの返信情報を格納する
-        Map<String, List<Reply>> repliesByApplication = new java.util.LinkedHashMap<>();
+        Map<String, List<Reply>> repliesByApplication = new LinkedHashMap<>();
 
         // 返信IDごとの返信期限超過状態を格納する
-        Map<String, Boolean> replyDeadlineOverdue = new java.util.LinkedHashMap<>();
+        Map<String, Boolean> replyDeadlineOverdue = new LinkedHashMap<>();
 
         // 返信IDごとの返信予定日超過状態を格納する
-        Map<String, Boolean> replyPlannedDateOverdue = new java.util.LinkedHashMap<>();
+        Map<String, Boolean> replyPlannedDateOverdue = new LinkedHashMap<>();
 
         // 超過判定に使用する本日の日付を取得する
         LocalDate today = LocalDate.now();
@@ -367,19 +367,16 @@ public class CompanyController {
                     "successMessage",
                     "企業情報を削除しました。");
 
-            // 企業一覧画面へ移動
-            return "redirect:/companies";
-
         } catch (IllegalArgumentException e) {
 
             // 削除できなかった場合のメッセージを設定
             redirectAttributes.addFlashAttribute(
                     "errorMessage",
                     e.getMessage());
-
-            // 企業一覧画面へ移動
-            return "redirect:/companies";
         }
+
+        // 企業一覧画面へ移動
+        return "redirect:/companies";
     }
 
     /**

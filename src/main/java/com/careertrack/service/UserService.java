@@ -1,4 +1,3 @@
-
 package com.careertrack.service;
 
 import java.util.Date;
@@ -11,6 +10,7 @@ import org.springframework.stereotype.Service;
 import com.careertrack.dto.UserRegistrationRequest;
 import com.careertrack.model.AppUser;
 import com.careertrack.repository.UserRepository;
+import com.careertrack.util.EmailUtils;
 
 /**
  * ユーザーに関する業務処理を管理するService
@@ -43,10 +43,8 @@ public class UserService {
      */
     public AppUser register(UserRegistrationRequest request) {
 
-        // メールアドレスの前後の空白を除去し、小文字に統一
-        String email = request.getEmail()
-                .trim()
-                .toLowerCase(Locale.ROOT);
+        // メールアドレスを正規化
+        String email = EmailUtils.normalize(request.getEmail());
 
         // メールアドレスの重複確認
         if (userRepository.existsByEmail(email)) {
@@ -96,8 +94,8 @@ public class UserService {
                     "メールアドレスが指定されていません。");
         }
 
-        // メールアドレスの前後の空白を除去し、小文字に統一
-        String normalizedEmail = email.trim().toLowerCase(Locale.ROOT);
+        // メールアドレスを正規化
+        String normalizedEmail = EmailUtils.normalize(email);
 
         // Firestoreからメールアドレスに一致するユーザーを取得
         AppUser user = userRepository.findByEmail(normalizedEmail);

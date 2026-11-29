@@ -1,27 +1,23 @@
-
 package com.careertrack.service;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.YearMonth;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.Date;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
 
+import com.careertrack.dto.ApplicationListItem;
+import com.careertrack.dto.CalendarDay;
 import com.careertrack.dto.CalendarEvent;
 import com.careertrack.dto.CompanyListItem;
 import com.careertrack.model.Document;
 import com.careertrack.model.Interview;
-import com.careertrack.repository.CompanyRepository;
-import com.careertrack.dto.ApplicationListItem;
 import com.careertrack.model.Reply;
-
-import java.time.DayOfWeek;
-import java.time.LocalDate;
-import java.time.YearMonth;
-import java.time.ZoneId;
-import java.time.LocalDateTime;
-import java.util.Comparator;
-
-import com.careertrack.dto.CalendarDay;
+import com.careertrack.util.DateUtils;
 
 /**
  * カレンダー画面に表示する予定情報を取得・集約するサービスクラス。
@@ -35,7 +31,27 @@ import com.careertrack.dto.CalendarDay;
 @Service
 public class CalendarService {
 
-    private final CompanyRepository companyRepository;
+    /**
+     * 週表示の時間軸の開始時刻
+     */
+    private static final int WEEK_START_HOUR = 7;
+
+    /**
+     * 週表示の時間軸の終了時刻
+     */
+    private static final int WEEK_END_HOUR = 27;
+
+    /**
+     * 面談・面接の標準表示時間（分）
+     */
+    private static final int DEFAULT_DURATION_MINUTES = 60;
+
+    /**
+     * 深夜帯を前日の予定として扱う境界時刻
+     */
+    private static final int NEXT_DAY_BOUNDARY_HOUR = 3;
+
+    private final CompanyService companyService;
     private final InterviewService interviewService;
     private final DocumentService documentService;
     private final ApplicationService applicationService;
@@ -45,13 +61,13 @@ public class CalendarService {
      * コンストラクタ
      */
     public CalendarService(
-            CompanyRepository companyRepository,
+            CompanyService companyService,
             InterviewService interviewService,
             DocumentService documentService,
             ApplicationService applicationService,
             ReplyService replyService) {
 
-        this.companyRepository = companyRepository;
+        this.companyService = companyService;
         this.interviewService = interviewService;
         this.documentService = documentService;
         this.applicationService = applicationService;
@@ -69,142 +85,169 @@ public class CalendarService {
         // カレンダーに表示する予定一覧
         List<CalendarEvent> events = new ArrayList<>();
 
-        // ログインユーザーが登録している企業一覧を取得
-        List<CompanyListItem> companies = companyRepository.findAll(userId);
+        // ログインユーザーの企業一覧を取得する
+        List<CompanyListItem> companies = companyService.findAll(userId);
 
-        // 企業ごとに面談・面接、書類、返信情報を取得
+        // 企業ごとに予定情報を取得する
         for (CompanyListItem company : companies) {
 
-            String companyId = company.getId();
-            String companyName = company.getCompanyName();
-
-            // ==============================
             // 面談・面接予定
-            // ==============================
+            addInterviewEvents(userId, company, events);
 
-            List<Interview> interviews = interviewService.findAll(userId, companyId);
-
-            for (Interview interview : interviews) {
-
-                // 面談・面接日時が登録されている場合のみ追加
-                if (interview.getInterviewDateTime() != null) {
-
-                    CalendarEvent event = new CalendarEvent();
-
-                    event.setEventType("INTERVIEW");
-                    event.setTitle(interview.getInterviewName());
-                    event.setEventDate(interview.getInterviewDateTime());
-                    event.setCompanyId(companyId);
-                    event.setCompanyName(companyName);
-                    event.setSourceId(interview.getId());
-
-                    events.add(event);
-                }
-            }
-
-            // ==============================
             // 書類提出予定・提出期限
-            // ==============================
+            addDocumentEvents(userId, company, events);
 
-            List<Document> documents = documentService.findAll(userId, companyId);
-
-            for (Document document : documents) {
-
-                // 提出済みの書類はカレンダーに表示しない
-                if ("SUBMITTED".equals(document.getSubmissionStatus())) {
-                    continue;
-                }
-
-                // 書類提出予定日
-                if (document.getPlannedSubmissionDate() != null) {
-
-                    CalendarEvent event = new CalendarEvent();
-
-                    event.setEventType("DOCUMENT_PLAN");
-                    event.setTitle(
-                            document.getDocumentName() + "（提出予定）");
-                    event.setEventDate(document.getPlannedSubmissionDate());
-                    event.setCompanyId(companyId);
-                    event.setCompanyName(companyName);
-                    event.setSourceId(document.getId());
-
-                    events.add(event);
-                }
-
-                // 書類提出期限
-                if (document.getDeadlineDate() != null) {
-
-                    CalendarEvent event = new CalendarEvent();
-
-                    event.setEventType("DOCUMENT_DEADLINE");
-                    event.setTitle(
-                            document.getDocumentName() + "（提出期限）");
-                    event.setEventDate(document.getDeadlineDate());
-                    event.setCompanyId(companyId);
-                    event.setCompanyName(companyName);
-                    event.setSourceId(document.getId());
-
-                    events.add(event);
-                }
-            }
-
-            // ==============================
             // 返信予定・返信期限
-            // ==============================
-
-            // 企業に関連する応募・選考情報を取得
-            List<ApplicationListItem> applications =
-                    applicationService.findByCompanyId(userId, companyId);
-
-            for (ApplicationListItem application : applications) {
-
-                // 応募・選考情報に関連する返信情報を取得
-                List<Reply> replies =
-                        replyService.findAll(userId, application.getId());
-
-                for (Reply reply : replies) {
-
-                    // 要返信以外の情報はカレンダーに表示しない
-                    if (!"PENDING".equals(reply.getReplyStatus())) {
-                        continue;
-                    }
-
-                    // 返信予定日
-                    if (reply.getPlannedReplyDate() != null) {
-
-                        CalendarEvent event = new CalendarEvent();
-
-                        event.setEventType("REPLY_PLAN");
-                        event.setTitle(
-                                reply.getReplyTitle() + "（返信予定）");
-                        event.setEventDate(reply.getPlannedReplyDate());
-                        event.setCompanyId(companyId);
-                        event.setCompanyName(companyName);
-                        event.setSourceId(reply.getId());
-
-                        events.add(event);
-                    }
-
-                    // 返信期限日
-                    if (reply.getDeadlineDate() != null) {
-
-                        CalendarEvent event = new CalendarEvent();
-
-                        event.setEventType("REPLY_DEADLINE");
-                        event.setTitle(
-                                reply.getReplyTitle() + "（返信期限）");
-                        event.setEventDate(reply.getDeadlineDate());
-                        event.setCompanyId(companyId);
-                        event.setCompanyName(companyName);
-                        event.setSourceId(reply.getId());
-
-                        events.add(event);
-                    }
-                }
-            }
+            addReplyEvents(userId, company, events);
         }
 
         return events;
+    }
+
+    /**
+     * 面談・面接予定をカレンダーの予定一覧に追加する。
+     *
+     * @param userId  ログインユーザーID
+     * @param company 関連企業情報
+     * @param events  カレンダーの予定一覧
+     */
+    private void addInterviewEvents(
+            String userId,
+            CompanyListItem company,
+            List<CalendarEvent> events) {
+
+        List<Interview> interviews = interviewService.findAll(
+                userId,
+                company.getId());
+
+        for (Interview interview : interviews) {
+
+            // 日時が未設定の場合は除外する
+            if (interview.getInterviewDateTime() == null) {
+                continue;
+            }
+
+            events.add(
+                    createEvent(
+                            "INTERVIEW",
+                            interview.getInterviewName(),
+                            interview.getInterviewDateTime(),
+                            company,
+                            interview.getId()));
+        }
+    }
+
+    /**
+     * 書類提出予定・提出期限を予定一覧に追加する。
+     *
+     * @param userId  ログインユーザーID
+     * @param company 関連企業情報
+     * @param events  カレンダーの予定一覧
+     */
+    private void addDocumentEvents(
+            String userId,
+            CompanyListItem company,
+            List<CalendarEvent> events) {
+
+        List<Document> documents = documentService.findAll(
+                userId,
+                company.getId());
+
+        for (Document document : documents) {
+
+            // 提出済みの書類は表示しない
+            if ("SUBMITTED".equals(
+                    document.getSubmissionStatus())) {
+
+                continue;
+            }
+
+            // 書類提出予定日
+            if (document.getPlannedSubmissionDate() != null) {
+
+                events.add(
+                        createEvent(
+                                "DOCUMENT_PLAN",
+                                document.getDocumentName()
+                                        + "（提出予定）",
+                                document.getPlannedSubmissionDate(),
+                                company,
+                                document.getId()));
+            }
+
+            // 書類提出期限日
+            if (document.getDeadlineDate() != null) {
+
+                events.add(
+                        createEvent(
+                                "DOCUMENT_DEADLINE",
+                                document.getDocumentName()
+                                        + "（提出期限）",
+                                document.getDeadlineDate(),
+                                company,
+                                document.getId()));
+            }
+        }
+    }
+
+    /**
+     * 返信予定・返信期限を予定一覧に追加する。
+     *
+     * @param userId  ログインユーザーID
+     * @param company 関連企業情報
+     * @param events  カレンダーの予定一覧
+     */
+    private void addReplyEvents(
+            String userId,
+            CompanyListItem company,
+            List<CalendarEvent> events) {
+
+        // 企業に関連する応募情報を取得する
+        List<ApplicationListItem> applications = applicationService.findByCompanyId(
+                userId,
+                company.getId());
+
+        for (ApplicationListItem application : applications) {
+
+            // 応募情報に関連する返信情報を取得する
+            List<Reply> replies = replyService.findAll(
+                    userId,
+                    application.getId());
+
+            for (Reply reply : replies) {
+
+                // 要返信の情報のみ表示する
+                if (!"PENDING".equals(reply.getReplyStatus())) {
+                    continue;
+                }
+
+                // 返信予定日
+                if (reply.getPlannedReplyDate() != null) {
+
+                    events.add(
+                            createEvent(
+                                    "REPLY_PLAN",
+                                    reply.getReplyTitle()
+                                            + "（返信予定）",
+                                    reply.getPlannedReplyDate(),
+                                    company,
+                                    reply.getId()));
+                }
+
+                // 返信期限日
+                if (reply.getDeadlineDate() != null) {
+
+                    events.add(
+                            createEvent(
+                                    "REPLY_DEADLINE",
+                                    reply.getReplyTitle()
+                                            + "（返信期限）",
+                                    reply.getDeadlineDate(),
+                                    company,
+                                    reply.getId()));
+                }
+            }
+        }
     }
 
     /**
@@ -261,10 +304,8 @@ public class CalendarService {
                     continue;
                 }
 
-                // Date型をシステムのタイムゾーンでLocalDateに変換
-                LocalDate eventDate = event.getEventDate()
-                        .toInstant()
-                        .atZone(ZoneId.systemDefault())
+                // Date型をLocalDate型に変換する
+                LocalDate eventDate = DateUtils.toLocalDateTime(event.getEventDate())
                         .toLocalDate();
 
                 if (date.equals(eventDate)) {
@@ -293,15 +334,6 @@ public class CalendarService {
     public List<CalendarDay> findWeek(
             String userId,
             LocalDate selectedDate) {
-
-        // 時間軸の開始時刻（7:00）
-        final int startHour = 7;
-
-        // 時間軸の終了時刻（27:00）
-        final int endHour = 27;
-
-        // 面談・面接の表示時間（60分）
-        final int defaultDuration = 60;
 
         // 指定された日付の週の日曜日を取得
         LocalDate weekStart = selectedDate.minusDays(
@@ -335,10 +367,7 @@ public class CalendarService {
                 }
 
                 // Date型をLocalDateTime型に変換
-                LocalDateTime eventDateTime = event.getEventDate()
-                        .toInstant()
-                        .atZone(ZoneId.systemDefault())
-                        .toLocalDateTime();
+                LocalDateTime eventDateTime = DateUtils.toLocalDateTime(event.getEventDate());
 
                 // 予定の日付
                 LocalDate eventDate = eventDateTime.toLocalDate();
@@ -354,7 +383,7 @@ public class CalendarService {
                     int minute = eventDateTime.getMinute();
 
                     // 0:00～2:59は前日の24:00～26:59として扱う
-                    if (hour < 3) {
+                    if (hour < NEXT_DAY_BOUNDARY_HOUR) {
 
                         eventDate = eventDate.minusDays(1);
                         hour += 24;
@@ -366,19 +395,21 @@ public class CalendarService {
                     }
 
                     // 時間軸の表示範囲外の予定は除外
-                    if (hour < startHour || hour >= endHour) {
+                    if (hour < WEEK_START_HOUR
+                            || hour >= WEEK_END_HOUR) {
+
                         continue;
                     }
 
                     // 7:00からの経過分数を計算
-                    int startMinutes = (hour - startHour) * 60 + minute;
+                    int startMinutes = (hour - WEEK_START_HOUR) * 60 + minute;
 
                     // 時間軸全体の長さ（1200分）
-                    int totalMinutes = (endHour - startHour) * 60;
+                    int totalMinutes = (WEEK_END_HOUR - WEEK_START_HOUR) * 60;
 
                     // 27:00を超えないように表示時間を調整
                     int durationMinutes = Math.min(
-                            defaultDuration,
+                            DEFAULT_DURATION_MINUTES,
                             totalMinutes - startMinutes);
 
                     // カレンダー表示用の情報を設定
@@ -419,4 +450,32 @@ public class CalendarService {
         return calendarDays;
     }
 
+    /**
+     * カレンダー表示用の予定情報を生成する。
+     *
+     * @param eventType 予定の種類
+     * @param title     予定のタイトル
+     * @param eventDate 予定日時
+     * @param company   関連企業情報
+     * @param sourceId  元情報のID
+     * @return カレンダー表示用の予定情報
+     */
+    private CalendarEvent createEvent(
+            String eventType,
+            String title,
+            Date eventDate,
+            CompanyListItem company,
+            String sourceId) {
+
+        CalendarEvent event = new CalendarEvent();
+
+        event.setEventType(eventType);
+        event.setTitle(title);
+        event.setEventDate(eventDate);
+        event.setCompanyId(company.getId());
+        event.setCompanyName(company.getCompanyName());
+        event.setSourceId(sourceId);
+
+        return event;
+    }
 }

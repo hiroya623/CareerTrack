@@ -1,4 +1,3 @@
-
 package com.careertrack.dto;
 
 import jakarta.validation.constraints.Email;

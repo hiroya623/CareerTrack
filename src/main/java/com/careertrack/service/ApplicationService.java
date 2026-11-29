@@ -1,22 +1,22 @@
-
 package com.careertrack.service;
 
-import java.util.Date;
-import java.util.List;
-import java.util.Comparator;
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.util.Comparator;
+import java.util.Date;
+import java.util.List;
+import java.util.Objects;
 
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
+import com.careertrack.dto.ApplicationListItem;
 import com.careertrack.model.Application;
+import com.careertrack.model.StatusHistory;
 import com.careertrack.repository.ApplicationRepository;
 import com.careertrack.repository.CompanyRepository;
-import com.careertrack.dto.ApplicationListItem;
-import com.careertrack.model.StatusHistory;
-import com.careertrack.repository.StatusHistoryRepository;
 import com.careertrack.repository.ReplyRepository;
+import com.careertrack.repository.StatusHistoryRepository;
 
 /**
  * 応募情報に関する業務処理を管理するServiceクラス
@@ -36,10 +36,12 @@ public class ApplicationService {
      * 企業情報Repository
      */
     private final CompanyRepository companyRepository;
+
     /**
      * ステータス変更履歴Repository
      */
     private final StatusHistoryRepository statusHistoryRepository;
+
     /**
      * 返信情報Repository
      */
@@ -83,17 +85,18 @@ public class ApplicationService {
         application.setUpdatedAt(now);
 
         // 応募情報をFirestoreに保存する
-        String applicationId = applicationRepository.save(userId, null, application);
+        String applicationId = applicationRepository.save(
+                userId,
+                null,
+                application);
 
-        // 初期ステータスの履歴を作成する
-        StatusHistory history = new StatusHistory();
-        history.setPreviousStatus(null);
-        history.setNewStatus(application.getStatus());
-        history.setChangedAt(now);
-        history.setMemo(null);
-
-        // ステータス履歴をFirestoreに保存する
-        statusHistoryRepository.save(userId, applicationId, history);
+        // 初期ステータスの履歴を保存する
+        saveStatusHistory(
+                userId,
+                applicationId,
+                null,
+                application.getStatus(),
+                now);
 
         return applicationId;
     }
@@ -111,10 +114,7 @@ public class ApplicationService {
             Application application) {
 
         // 応募情報IDを確認する
-        if (!StringUtils.hasText(applicationId)) {
-            throw new IllegalArgumentException(
-                    "応募情報IDが指定されていません。");
-        }
+        validateApplicationId(applicationId);
 
         // 更新対象の応募情報を取得する
         Application existingApplication = applicationRepository.findById(userId, applicationId);
@@ -139,27 +139,16 @@ public class ApplicationService {
         applicationRepository.save(userId, applicationId, application);
 
         // ステータスが変更された場合だけ履歴を保存する
-        if (!java.util.Objects.equals(
+        if (!Objects.equals(
                 previousStatus,
                 application.getStatus())) {
 
-            StatusHistory history = new StatusHistory();
-
-            // 変更前後のステータスを設定する
-            history.setPreviousStatus(previousStatus);
-            history.setNewStatus(application.getStatus());
-
-            // 変更日時を設定する
-            history.setChangedAt(now);
-
-            // 現時点では変更時の補足メモは設定しない
-            history.setMemo(null);
-
-            // ステータス変更履歴を保存する
-            statusHistoryRepository.save(
+            saveStatusHistory(
                     userId,
                     applicationId,
-                    history);
+                    previousStatus,
+                    application.getStatus(),
+                    now);
         }
     }
 
@@ -272,10 +261,7 @@ public class ApplicationService {
             String applicationId) {
 
         // 応募情報IDを確認する
-        if (!StringUtils.hasText(applicationId)) {
-            throw new IllegalArgumentException(
-                    "応募情報IDが指定されていません。");
-        }
+        validateApplicationId(applicationId);
 
         // 応募情報の存在を確認する
         if (!applicationRepository.existsById(userId, applicationId)) {
@@ -299,10 +285,7 @@ public class ApplicationService {
     public void delete(String userId, String applicationId) {
 
         // 応募情報IDを確認する
-        if (!StringUtils.hasText(applicationId)) {
-            throw new IllegalArgumentException(
-                    "応募情報IDが指定されていません。");
-        }
+        validateApplicationId(applicationId);
 
         // 削除対象の存在を確認する
         if (!applicationRepository.existsById(userId, applicationId)) {
@@ -467,5 +450,49 @@ public class ApplicationService {
             throw new IllegalArgumentException(
                     "正しい求人掲載URLを入力してください。");
         }
+    }
+
+    /**
+     * 応募情報IDの入力値を検証する。
+     *
+     * @param applicationId 検証する応募情報ID
+     */
+    private void validateApplicationId(String applicationId) {
+
+        if (!StringUtils.hasText(applicationId)) {
+            throw new IllegalArgumentException(
+                    "応募情報IDが指定されていません。");
+        }
+    }
+
+    /**
+     * 応募情報のステータス変更履歴を保存する。
+     *
+     * @param userId         ログインユーザーID
+     * @param applicationId  応募情報ID
+     * @param previousStatus 変更前のステータス
+     * @param newStatus      変更後のステータス
+     * @param changedAt      変更日時
+     */
+    private void saveStatusHistory(
+            String userId,
+            String applicationId,
+            String previousStatus,
+            String newStatus,
+            Date changedAt) {
+
+        // ステータス変更履歴を作成する
+        StatusHistory history = new StatusHistory();
+
+        history.setPreviousStatus(previousStatus);
+        history.setNewStatus(newStatus);
+        history.setChangedAt(changedAt);
+        history.setMemo(null);
+
+        // ステータス変更履歴を保存する
+        statusHistoryRepository.save(
+                userId,
+                applicationId,
+                history);
     }
 }

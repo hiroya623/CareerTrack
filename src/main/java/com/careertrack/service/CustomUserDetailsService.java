@@ -1,7 +1,5 @@
 package com.careertrack.service;
 
-import java.util.Locale;
-
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -10,6 +8,7 @@ import org.springframework.stereotype.Service;
 
 import com.careertrack.model.AppUser;
 import com.careertrack.repository.UserRepository;
+import com.careertrack.util.EmailUtils;
 
 /**
  * Firestoreからユーザー情報を取得する認証用サービス
@@ -38,8 +37,8 @@ public class CustomUserDetailsService implements UserDetailsService {
     public UserDetails loadUserByUsername(String email)
             throws UsernameNotFoundException {
 
-        // メールアドレスの前後の空白を除去し、小文字に統一する
-        String normalizedEmail = email.trim().toLowerCase(Locale.ROOT);
+        // メールアドレスを正規化する
+        String normalizedEmail = EmailUtils.normalize(email);
 
         // Firestoreからユーザー情報を取得する
         AppUser appUser = userRepository.findByEmail(normalizedEmail);
