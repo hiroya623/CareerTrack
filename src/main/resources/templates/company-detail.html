@@ -489,8 +489,249 @@
                                     </div>
                                 </div>
 
+                                <!-- 返信管理 -->
+                                <section
+                                    class="reply-section"
+                                    th:with="replies=${repliesByApplication[applicationItem.id]}"
+                                >
+                                    <!-- 返信管理ヘッダー -->
+                                    <div class="reply-section-header">
+                                        <h4>返信管理</h4>
+
+                                        <!-- 返信情報登録画面へのリンク -->
+                                        <a
+                                            th:href="@{/companies/{companyId}/applications/{applicationId}/replies/register(
+            companyId=${companyId},
+            applicationId=${applicationItem.id}
+        )}"
+                                            class="primary-button"
+                                        >
+                                            ＋ 返信を追加
+                                        </a>
+                                    </div>
+
+                                    <!-- 返信情報の登録・更新・削除の成功メッセージ -->
+                                    <div
+                                        class="success-message"
+                                        th:if="${replySuccessMessage != null
+        and replyMessageApplicationId == applicationItem.id}"
+                                        th:text="${replySuccessMessage}"
+                                    ></div>
+
+                                    <!-- 返信情報の操作に関するエラーメッセージ -->
+                                    <div
+                                        class="error-message"
+                                        th:if="${replyErrorMessage != null
+        and replyMessageApplicationId == applicationItem.id}"
+                                        th:text="${replyErrorMessage}"
+                                    ></div>
+
+                                    <!-- 返信情報が存在しない場合 -->
+                                    <div
+                                        class="reply-empty-message"
+                                        th:if="${#lists.isEmpty(replies)}"
+                                    >
+                                        <p>
+                                            返信情報はまだ登録されていません。
+                                        </p>
+                                    </div>
+
+                                    <!-- 返信情報一覧 -->
+                                    <div
+                                        class="reply-list"
+                                        th:unless="${#lists.isEmpty(replies)}"
+                                    >
+                                        <article
+                                            class="reply-card"
+                                            th:each="reply : ${replies}"
+                                        >
+                                            <!-- 返信件名・超過警告 -->
+                                            <div class="reply-card-header">
+                                                <h5
+                                                    th:text="${reply.replyTitle}"
+                                                >
+                                                    返信件名
+                                                </h5>
+
+                                                <!-- 返信予定日・返信期限日の超過警告 -->
+                                                <div
+                                                    class="reply-warning-labels"
+                                                    th:if="${replyPlannedDateOverdue[reply.id]
+            or replyDeadlineOverdue[reply.id]}"
+                                                >
+                                                    <!-- 返信予定日超過 -->
+                                                    <span
+                                                        class="reply-warning-label reply-warning-planned"
+                                                        th:if="${replyPlannedDateOverdue[reply.id]}"
+                                                    >
+                                                        返信予定日超過
+                                                    </span>
+
+                                                    <!-- 返信期限超過 -->
+                                                    <span
+                                                        class="reply-warning-label reply-warning-deadline"
+                                                        th:if="${replyDeadlineOverdue[reply.id]}"
+                                                    >
+                                                        返信期限超過
+                                                    </span>
+                                                </div>
+                                            </div>
+
+                                            <!-- 返信状況 -->
+                                            <div class="reply-detail-item">
+                                                <h6>返信状況</h6>
+
+                                                <p
+                                                    th:switch="${reply.replyStatus}"
+                                                >
+                                                    <span
+                                                        th:case="'PENDING'"
+                                                        class="reply-status reply-status-pending"
+                                                    >
+                                                        要返信
+                                                    </span>
+
+                                                    <span
+                                                        th:case="'REPLIED'"
+                                                        class="reply-status reply-status-replied"
+                                                    >
+                                                        返信済み
+                                                    </span>
+
+                                                    <span
+                                                        th:case="'WAITING'"
+                                                        class="reply-status reply-status-waiting"
+                                                    >
+                                                        企業からの返信待ち
+                                                    </span>
+
+                                                    <span
+                                                        th:case="'NOT_REQUIRED'"
+                                                        class="reply-status reply-status-not-required"
+                                                    >
+                                                        返信不要
+                                                    </span>
+
+                                                    <span th:case="*"
+                                                        >未設定</span
+                                                    >
+                                                </p>
+                                            </div>
+
+                                            <!-- 連絡受信日 -->
+                                            <div class="reply-detail-item">
+                                                <h6>連絡受信日</h6>
+
+                                                <p
+                                                    th:text="${reply.receivedDate != null
+                        ? #dates.format(reply.receivedDate, 'yyyy/MM/dd')
+                        : '未設定'}"
+                                                >
+                                                    未設定
+                                                </p>
+                                            </div>
+
+                                            <!-- 返信期限日 -->
+                                            <div class="reply-detail-item">
+                                                <h6>返信期限日</h6>
+
+                                                <p
+                                                    th:classappend="${replyDeadlineOverdue[reply.id]}
+            ? 'reply-date-deadline-overdue' : ''"
+                                                    th:text="${reply.deadlineDate != null
+            ? #dates.format(reply.deadlineDate, 'yyyy/MM/dd')
+            : '未設定'}"
+                                                >
+                                                    未設定
+                                                </p>
+                                            </div>
+
+                                            <!-- 返信予定日 -->
+                                            <div class="reply-detail-item">
+                                                <h6>返信予定日</h6>
+
+                                                <p
+                                                    th:classappend="${replyPlannedDateOverdue[reply.id]}
+            ? 'reply-date-planned-overdue' : ''"
+                                                    th:text="${reply.plannedReplyDate != null
+            ? #dates.format(reply.plannedReplyDate, 'yyyy/MM/dd')
+            : '未設定'}"
+                                                >
+                                                    未設定
+                                                </p>
+                                            </div>
+
+                                            <!-- 実際の返信日 -->
+                                            <div class="reply-detail-item">
+                                                <h6>実際の返信日</h6>
+
+                                                <p
+                                                    th:text="${reply.repliedDate != null
+                        ? #dates.format(reply.repliedDate, 'yyyy/MM/dd')
+                        : '未設定'}"
+                                                >
+                                                    未設定
+                                                </p>
+                                            </div>
+
+                                            <!-- メモ -->
+                                            <div class="reply-detail-item">
+                                                <h6>メモ</h6>
+
+                                                <p
+                                                    class="detail-text"
+                                                    th:text="${!#strings.isEmpty(reply.memo)
+            ? reply.memo
+            : '未登録'}"
+                                                >
+                                                    未登録
+                                                </p>
+                                            </div>
+
+                                            <!-- 返信情報の編集・削除 -->
+                                            <div
+                                                class="header-actions reply-actions"
+                                            >
+                                                <!-- 返信情報編集画面へのリンク -->
+                                                <a
+                                                    th:href="@{/companies/{companyId}/applications/{applicationId}/replies/{replyId}/edit(
+            companyId=${companyId},
+            applicationId=${applicationItem.id},
+            replyId=${reply.id}
+        )}"
+                                                    class="primary-button"
+                                                >
+                                                    編集
+                                                </a>
+
+                                                <!-- 返信情報削除フォーム -->
+                                                <form
+                                                    th:action="@{/companies/{companyId}/applications/{applicationId}/replies/{replyId}/delete(
+            companyId=${companyId},
+            applicationId=${applicationItem.id},
+            replyId=${reply.id}
+        )}"
+                                                    method="post"
+                                                    onsubmit="
+                                                        return confirm(
+                                                            'この返信情報を削除してもよろしいですか？',
+                                                        );
+                                                    "
+                                                >
+                                                    <button
+                                                        type="submit"
+                                                        class="secondary-button"
+                                                    >
+                                                        削除
+                                                    </button>
+                                                </form>
+                                            </div>
+                                        </article>
+                                    </div>
+                                </section>
+
                                 <!-- 編集・削除 -->
-                                <div class="header-actions">
+                                <div class="header-actions management-actions">
                                     <a
                                         th:href="@{/companies/{companyId}/applications/{applicationId}/edit(
                                 companyId=${companyId},
@@ -674,7 +915,7 @@
                                 </div>
 
                                 <!-- 編集・削除 -->
-                                <div class="header-actions">
+                                <div class="header-actions management-actions">
                                     <!-- 編集画面へのリンク -->
                                     <a
                                         th:href="@{/companies/{companyId}/documents/{documentId}/edit(

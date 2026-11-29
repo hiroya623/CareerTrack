@@ -77,14 +77,28 @@
                                 <span>件</span>
                             </div>
                         </a>
+
+                        <!-- 返信対応 -->
+                        <a
+                            th:href="@{/(type='REPLY')}"
+                            class="task-summary-card summary-reply"
+                            th:classappend="${selectedType == 'REPLY'} ? ' active' : ''"
+                        >
+                            <span class="task-summary-label"> 返信対応 </span>
+
+                            <div class="task-summary-count">
+                                <strong th:text="${replyCount}"> 0 </strong>
+                                <span>件</span>
+                            </div>
+                        </a>
                     </section>
 
-                    <!-- 提出期限超過の警告 -->
+                    <!-- 対応期限超過の警告 -->
                     <div
                         th:if="${overdueCount > 0}"
                         class="task-overdue-notice"
                     >
-                        提出期限を超過している書類が
+                        提出期限・返信期限を超過しているタスクが
                         <strong th:text="${overdueCount}">0</strong>
                         件あります。
                     </div>
@@ -128,6 +142,15 @@
                                 面談・面接
                                 <span th:text="|(${interviewCount})|"></span>
                             </a>
+
+                            <a
+                                th:href="@{/(type='REPLY')}"
+                                class="task-filter-button"
+                                th:classappend="${selectedType == 'REPLY'} ? ' active' : ''"
+                            >
+                                返信対応
+                                <span th:text="|(${replyCount})|"></span>
+                            </a>
                         </nav>
 
                         <!-- 表示件数 -->
@@ -170,6 +193,13 @@
                                         >
                                             面談・面接
                                         </span>
+
+                                        <span
+                                            th:if="${task.taskType == 'REPLY'}"
+                                            class="task-type type-reply"
+                                        >
+                                            返信対応
+                                        </span>
                                     </div>
 
                                     <!-- タスク名 -->
@@ -188,6 +218,19 @@
                                         >
                                             企業名
                                         </a>
+                                    </div>
+
+                                    <!-- 返信情報に関連する応募職種・求人名 -->
+                                    <div
+                                        th:if="${task.taskType == 'REPLY'}"
+                                        class="task-job-title"
+                                    >
+                                        応募職種・求人名：
+                                        <span
+                                            th:text="${!#strings.isEmpty(task.jobTitle) ? task.jobTitle : '未設定'}"
+                                        >
+                                            求人名
+                                        </span>
                                     </div>
 
                                     <!-- 日付情報 -->
@@ -221,6 +264,28 @@
                                             実施日時：
                                             <span
                                                 th:text="${#dates.format(task.plannedDate, 'yyyy/MM/dd HH:mm')}"
+                                            ></span>
+                                        </span>
+
+                                        <!-- 返信予定日 -->
+                                        <span
+                                            th:if="${task.taskType == 'REPLY' and task.plannedDate != null}"
+                                            th:classappend="${task.plannedDateOverdue} ? ' task-planned-overdue' : ''"
+                                        >
+                                            返信予定日：
+                                            <span
+                                                th:text="${#dates.format(task.plannedDate, 'yyyy/MM/dd')}"
+                                            ></span>
+                                        </span>
+
+                                        <!-- 返信期限日 -->
+                                        <span
+                                            th:if="${task.taskType == 'REPLY' and task.deadlineDate != null}"
+                                            th:classappend="${task.deadlineOverdue} ? ' task-overdue' : ''"
+                                        >
+                                            返信期限日：
+                                            <span
+                                                th:text="${#dates.format(task.deadlineDate, 'yyyy/MM/dd')}"
                                             ></span>
                                         </span>
 
@@ -298,6 +363,14 @@
                                         class="task-status status-interview"
                                     >
                                         対面
+                                    </span>
+
+                                    <!-- 返信状況 -->
+                                    <span
+                                        th:if="${task.taskType == 'REPLY' and task.status == 'PENDING'}"
+                                        class="task-status status-reply"
+                                    >
+                                        要返信
                                     </span>
 
                                     <!-- 提出期限超過 -->

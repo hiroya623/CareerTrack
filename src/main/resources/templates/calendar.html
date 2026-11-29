@@ -32,7 +32,9 @@
                         <div>
                             <h1 class="page-title">カレンダー</h1>
 
-                            <p>面談・面接や書類の予定を確認できます。</p>
+                            <p>
+                                面談・面接、書類提出、返信対応の予定や期限を確認できます。
+                            </p>
                         </div>
                     </div>
 
@@ -126,6 +128,20 @@
                                 ></span>
                                 書類提出期限
                             </span>
+
+                            <span class="calendar-legend-item">
+                                <span
+                                    class="event-color event-reply-plan"
+                                ></span>
+                                返信予定
+                            </span>
+
+                            <span class="calendar-legend-item">
+                                <span
+                                    class="event-color event-reply-deadline"
+                                ></span>
+                                返信期限
+                            </span>
                         </div>
 
                         <!-- ==============================
@@ -165,7 +181,7 @@
                                         th:each="event : ${day.events}"
                                         th:href="@{/companies/{companyId}(companyId=${event.companyId})}"
                                         class="calendar-event"
-                                        th:classappend="${event.eventType == 'INTERVIEW'} ? ' event-interview' : (${event.eventType == 'DOCUMENT_PLAN'} ? ' event-document-plan' : ' event-document-deadline')"
+                                        th:classappend="|event-${#strings.replace(#strings.toLowerCase(event.eventType), '_', '-')}|"
                                     >
                                         <!-- 面談・面接の開始時刻 -->
                                         <span
@@ -218,7 +234,7 @@
                             <div class="weekly-all-day">
                                 <div class="weekly-all-day-label">終日</div>
 
-                                <!-- 日付ごとの書類提出予定・提出期限 -->
+                                <!-- 日付ごとの書類提出・返信対応の予定と期限 -->
                                 <div
                                     th:each="day : ${calendarDays}"
                                     class="weekly-all-day-cell"
@@ -228,9 +244,12 @@
                                         th:if="${event.eventType != 'INTERVIEW'}"
                                         th:href="@{/companies/{companyId}(companyId=${event.companyId})}"
                                         class="weekly-all-day-event"
-                                        th:classappend="${event.eventType == 'DOCUMENT_PLAN'} ? ' event-document-plan' : ' event-document-deadline'"
+                                        th:classappend="|event-${#strings.replace(#strings.toLowerCase(event.eventType), '_', '-')}|"
                                     >
+                                        <!-- 予定名称 -->
                                         <span th:text="${event.title}"></span>
+
+                                        <!-- 関連企業名 -->
                                         <span
                                             class="weekly-event-company"
                                             th:text="${event.companyName}"

@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>返信情報登録 | CareerTrack</title>
+        <link rel="stylesheet" th:href="@{/css/style.css}" />
+    </head>
+
+    <body>
+        <main class="page-container">
+            <!-- ページヘッダー -->
+            <header class="page-header">
+                <div>
+                    <h1>返信情報登録</h1>
+                    <p>企業への返信情報を登録します。</p>
+                </div>
+
+                <div class="header-actions">
+                    <a
+                        th:href="@{/companies/{companyId}(companyId=${companyId})}"
+                        class="secondary-button"
+                    >
+                        企業詳細へ戻る
+                    </a>
+                </div>
+            </header>
+
+            <!-- 返信情報登録フォーム -->
+            <section class="form-container">
+                <!-- エラーメッセージ -->
+                <div
+                    th:if="${errorMessage}"
+                    class="error-message"
+                    th:text="${errorMessage}"
+                ></div>
+
+                <form
+                    th:action="@{/companies/{companyId}/applications/{applicationId}/replies/register(companyId=${companyId}, applicationId=${applicationId})}"
+                    th:object="${reply}"
+                    method="post"
+                >
+                    <!-- 企業名 -->
+                    <div class="form-group">
+                        <label for="companyName">企業名</label>
+                        <input
+                            type="text"
+                            id="companyName"
+                            th:value="${company.companyName}"
+                            readonly
+                        />
+                    </div>
+
+                    <!-- 応募職種・求人名 -->
+                    <div class="form-group">
+                        <label for="jobTitle">応募職種・求人名</label>
+                        <input
+                            type="text"
+                            id="jobTitle"
+                            th:value="${applicationInfo.jobTitle}"
+                            readonly
+                        />
+                    </div>
+
+                    <!-- 返信件名 -->
+                    <div class="form-group">
+                        <label for="replyTitle">返信件名（必須）</label>
+                        <input
+                            type="text"
+                            id="replyTitle"
+                            th:field="*{replyTitle}"
+                            maxlength="100"
+                            placeholder="例：面接候補日への回答"
+                            required
+                        />
+                    </div>
+
+                    <!-- 返信状況 -->
+                    <div class="form-group">
+                        <label for="replyStatus">返信状況（必須）</label>
+                        <select
+                            id="replyStatus"
+                            th:field="*{replyStatus}"
+                            required
+                        >
+                            <option
+                                th:each="status : ${statuses}"
+                                th:value="${status.value}"
+                                th:text="${status.label}"
+                            ></option>
+                        </select>
+                    </div>
+
+                    <!-- 連絡受信日 -->
+                    <div class="form-group">
+                        <label for="receivedDate">連絡受信日（任意）</label>
+                        <input
+                            type="date"
+                            id="receivedDate"
+                            th:field="*{receivedDate}"
+                        />
+                        <p class="form-description">
+                            企業から連絡を受け取った日付を入力してください。
+                        </p>
+                    </div>
+
+                    <!-- 返信期限日 -->
+                    <div class="form-group">
+                        <label for="deadlineDate">返信期限日（任意）</label>
+                        <input
+                            type="date"
+                            id="deadlineDate"
+                            th:field="*{deadlineDate}"
+                        />
+                        <p class="form-description">
+                            企業から指定された返信期限日を入力してください。
+                        </p>
+                    </div>
+
+                    <!-- 返信予定日 -->
+                    <div class="form-group">
+                        <label for="plannedReplyDate">返信予定日（任意）</label>
+                        <input
+                            type="date"
+                            id="plannedReplyDate"
+                            th:field="*{plannedReplyDate}"
+                        />
+                        <p class="form-description">
+                            自分が返信する予定の日付を入力してください。
+                        </p>
+                    </div>
+
+                    <!-- 実際の返信日 -->
+                    <div class="form-group">
+                        <label for="repliedDate">実際の返信日</label>
+                        <input
+                            type="date"
+                            id="repliedDate"
+                            th:field="*{repliedDate}"
+                        />
+                        <p class="form-description">
+                            「返信済み」または「企業からの返信待ち」の場合は必須です。
+                        </p>
+                    </div>
+
+                    <!-- メモ -->
+                    <div class="form-group">
+                        <label for="memo">メモ（任意）</label>
+                        <textarea
+                            id="memo"
+                            th:field="*{memo}"
+                            rows="6"
+                            maxlength="5000"
+                            placeholder="連絡内容や返信内容、注意事項などを入力してください。"
+                        ></textarea>
+                    </div>
+
+                    <!-- 登録・キャンセルボタン -->
+                    <div class="form-actions">
+                        <button type="submit" class="primary-button">
+                            返信情報を登録
+                        </button>
+
+                        <a
+                            th:href="@{/companies/{companyId}(companyId=${companyId})}"
+                            class="secondary-button"
+                        >
+                            キャンセル
+                        </a>
+                    </div>
+                </form>
+            </section>
+        </main>
+    </body>
+</html>

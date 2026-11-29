@@ -16,6 +16,7 @@ import com.careertrack.repository.CompanyRepository;
 import com.careertrack.dto.ApplicationListItem;
 import com.careertrack.model.StatusHistory;
 import com.careertrack.repository.StatusHistoryRepository;
+import com.careertrack.repository.ReplyRepository;
 
 /**
  * 応募情報に関する業務処理を管理するServiceクラス
@@ -39,6 +40,10 @@ public class ApplicationService {
      * ステータス変更履歴Repository
      */
     private final StatusHistoryRepository statusHistoryRepository;
+    /**
+     * 返信情報Repository
+     */
+    private final ReplyRepository replyRepository;
 
     /**
      * Repositoryを受け取るコンストラクタ
@@ -46,15 +51,18 @@ public class ApplicationService {
      * @param applicationRepository   応募情報Repository
      * @param companyRepository       企業情報Repository
      * @param statusHistoryRepository ステータス変更履歴Repository
+     * @param replyRepository         返信情報Repository
      */
     public ApplicationService(
             ApplicationRepository applicationRepository,
             CompanyRepository companyRepository,
-            StatusHistoryRepository statusHistoryRepository) {
+            StatusHistoryRepository statusHistoryRepository,
+            ReplyRepository replyRepository) {
 
         this.applicationRepository = applicationRepository;
         this.companyRepository = companyRepository;
         this.statusHistoryRepository = statusHistoryRepository;
+        this.replyRepository = replyRepository;
     }
 
     /**
@@ -282,6 +290,9 @@ public class ApplicationService {
     /**
      * 応募情報を削除する
      *
+     * 関連する返信情報が登録されている場合は、
+     * 応募情報の削除を許可しない。
+     *
      * @param userId        ログインユーザーID
      * @param applicationId 応募情報ID
      */
@@ -299,6 +310,14 @@ public class ApplicationService {
                     "削除対象の応募情報が見つかりません。");
         }
 
+        // 関連する返信情報が存在する場合は削除を許可しない
+        if (replyRepository.existsByApplicationId(userId, applicationId)) {
+            throw new IllegalArgumentException(
+                    "返信情報が登録されているため、応募情報を削除できません。"
+                            + "先に関連する返信情報をすべて削除してください。");
+        }
+
+        // 応募情報を削除する
         applicationRepository.deleteById(userId, applicationId);
     }
 

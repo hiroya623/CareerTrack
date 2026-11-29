@@ -16,6 +16,7 @@ import com.careertrack.dto.CompanyListItem;
 import com.careertrack.dto.TaskListItem;
 import com.careertrack.model.Document;
 import com.careertrack.model.Interview;
+import com.careertrack.model.Reply;
 
 /**
  * タスク一覧に表示する情報を取得・集約するServiceクラス。
@@ -25,6 +26,7 @@ import com.careertrack.model.Interview;
  * ・応募・選考情報
  * ・提出書類情報
  * ・面談・面接情報
+ * ・返信情報
  *
  * タスク専用のデータはFirestoreに保存しない。
  * 既存の登録情報から画面表示用のDTOを生成する。
@@ -36,6 +38,7 @@ public class TaskService {
     private final ApplicationService applicationService;
     private final DocumentService documentService;
     private final InterviewService interviewService;
+    private final ReplyService replyService;
 
     /**
      * コンストラクタ
@@ -44,12 +47,14 @@ public class TaskService {
             CompanyService companyService,
             ApplicationService applicationService,
             DocumentService documentService,
-            InterviewService interviewService) {
+            InterviewService interviewService,
+            ReplyService replyService) {
 
         this.companyService = companyService;
         this.applicationService = applicationService;
         this.documentService = documentService;
         this.interviewService = interviewService;
+        this.replyService = replyService;
     }
 
     /**
@@ -72,8 +77,8 @@ public class TaskService {
         // 企業ごとにタスク情報を取得する
         for (CompanyListItem company : companies) {
 
-            // 応募・選考情報
-            addApplicationTasks(userId, company, tasks);
+            // 応募・選考情報および返信情報
+            addApplicationTasks(userId, company, tasks, today);
 
             // 提出書類情報
             addDocumentTasks(userId, company, tasks, today);
@@ -89,14 +94,17 @@ public class TaskService {
     }
 
     /**
-     * 応募・選考情報をタスク一覧に追加する。
+     * 応募・選考情報および関連する返信情報を
+     * タスク一覧に追加する。
      *
-     * 採用・不採用・辞退は表示対象外とする。
+     * 応募・選考タスクでは採用・不採用・辞退を表示対象外とする。
+     * 返信タスクは応募・選考状況に関係なく取得する。
      */
     private void addApplicationTasks(
             String userId,
             CompanyListItem company,
-            List<TaskListItem> tasks) {
+            List<TaskListItem> tasks,
+            LocalDate today) {
 
         // 指定企業の応募情報を取得
         List<ApplicationListItem> applications = applicationService.findByCompanyId(
@@ -104,6 +112,9 @@ public class TaskService {
                 company.getId());
 
         for (ApplicationListItem application : applications) {
+
+            // 応募・選考状況に関係なく返信タスクを追加する
+            addReplyTasks(userId, company, application, tasks, today);
 
             String status = application.getStatus();
 
@@ -129,11 +140,81 @@ public class TaskService {
             task.setCompanyId(company.getId());
             task.setCompanyName(company.getCompanyName());
             task.setTitle(title);
+            task.setJobTitle(application.getJobTitle());
             task.setStatus(status);
 
             // 応募・選考情報には対応予定日・期限日がないため、
             // 日付は設定しない。
 
+            tasks.add(task);
+        }
+    }
+
+    /**
+     * 要返信の返信情報をタスク一覧に追加する。
+     *
+     * 1つの返信情報につき1件のタスクを生成する。
+     * 応募・選考状況に関係なく、要返信の情報を表示する。
+     *
+     * @param userId      ログインユーザーID
+     * @param company     関連企業情報
+     * @param application 関連応募情報
+     * @param tasks       タスク一覧
+     * @param today       本日の日付
+     */
+    private void addReplyTasks(
+            String userId,
+            CompanyListItem company,
+            ApplicationListItem application,
+            List<TaskListItem> tasks,
+            LocalDate today) {
+
+        // 指定された応募情報に紐付く返信情報を取得
+        List<Reply> replies = replyService.findAll(
+                userId,
+                application.getId());
+
+        for (Reply reply : replies) {
+
+            // 要返信の情報のみ表示する
+            if (!"PENDING".equals(reply.getReplyStatus())) {
+                continue;
+            }
+
+            // 返信予定日と返信期限日を取得
+            Date plannedDate = reply.getPlannedReplyDate();
+            Date deadlineDate = reply.getDeadlineDate();
+
+            // タスク一覧表示用DTOを生成
+            TaskListItem task = new TaskListItem();
+
+            task.setSourceId(reply.getId());
+            task.setTaskType("REPLY");
+            task.setCompanyId(company.getId());
+            task.setCompanyName(company.getCompanyName());
+            task.setTitle(reply.getReplyTitle());
+            task.setJobTitle(application.getJobTitle());
+            task.setStatus(reply.getReplyStatus());
+            task.setPlannedDate(plannedDate);
+            task.setDeadlineDate(deadlineDate);
+
+            // 返信期限を超過しているか確認
+            if (deadlineDate != null) {
+
+                task.setDeadlineOverdue(
+                        toLocalDate(deadlineDate)
+                                .isBefore(today));
+            }
+
+            // 返信予定日を超過しているか確認
+            if (plannedDate != null) {
+
+                task.setPlannedDateOverdue(
+                        toLocalDate(plannedDate)
+                                .isBefore(today));
+            }
+
+            // タスク一覧に追加
             tasks.add(task);
         }
     }

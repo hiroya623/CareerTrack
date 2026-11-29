@@ -1,4 +1,3 @@
-
 package com.careertrack.controller;
 
 import java.util.List;
@@ -21,6 +20,7 @@ import com.careertrack.service.UserService;
  * ・応募・選考情報
  * ・提出書類情報
  * ・面談・面接情報
+ * ・返信情報
  *
  * 元の情報の登録・編集・削除は企業詳細画面から行う。
  */
@@ -57,6 +57,7 @@ public class HomeController {
      * APPLICATION：応募・選考
      * DOCUMENT：提出書類
      * INTERVIEW：面談・面接
+     * REPLY：返信対応
      */
     @GetMapping("/")
     public String dashboard(
@@ -95,7 +96,12 @@ public class HomeController {
                 .filter(task -> "INTERVIEW".equals(task.getTaskType()))
                 .count();
 
-        // 提出期限超過件数
+        // 返信対応件数
+        long replyCount = allTasks.stream()
+                .filter(task -> "REPLY".equals(task.getTaskType()))
+                .count();
+
+        // 対応期限超過件数（提出期限・返信期限）
         long overdueCount = allTasks.stream()
                 .filter(TaskListItem::isDeadlineOverdue)
                 .count();
@@ -109,7 +115,8 @@ public class HomeController {
                 "ALL",
                 "APPLICATION",
                 "DOCUMENT",
-                "INTERVIEW");
+                "INTERVIEW",
+                "REPLY");
 
         // 不正な分類が指定された場合はすべて表示する
         if (!allowedTypes.contains(type)) {
@@ -148,6 +155,8 @@ public class HomeController {
         model.addAttribute("documentCount", documentCount);
 
         model.addAttribute("interviewCount", interviewCount);
+
+        model.addAttribute("replyCount", replyCount);
 
         model.addAttribute("overdueCount", overdueCount);
 

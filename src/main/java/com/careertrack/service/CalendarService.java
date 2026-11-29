@@ -11,6 +11,8 @@ import com.careertrack.dto.CompanyListItem;
 import com.careertrack.model.Document;
 import com.careertrack.model.Interview;
 import com.careertrack.repository.CompanyRepository;
+import com.careertrack.dto.ApplicationListItem;
+import com.careertrack.model.Reply;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
@@ -24,7 +26,8 @@ import com.careertrack.dto.CalendarDay;
 /**
  * カレンダー画面に表示する予定情報を取得・集約するサービスクラス。
  *
- * 企業ごとに保存されている面談・面接情報と書類情報を取得し、
+ * 企業ごとに保存されている面談・面接情報、書類情報、
+ * 応募・選考情報に関連する返信情報を取得し、
  * CalendarEventに変換してまとめる。
  *
  * カレンダー専用のデータはFirestoreに保存しない。
@@ -35,6 +38,8 @@ public class CalendarService {
     private final CompanyRepository companyRepository;
     private final InterviewService interviewService;
     private final DocumentService documentService;
+    private final ApplicationService applicationService;
+    private final ReplyService replyService;
 
     /**
      * コンストラクタ
@@ -42,11 +47,15 @@ public class CalendarService {
     public CalendarService(
             CompanyRepository companyRepository,
             InterviewService interviewService,
-            DocumentService documentService) {
+            DocumentService documentService,
+            ApplicationService applicationService,
+            ReplyService replyService) {
 
         this.companyRepository = companyRepository;
         this.interviewService = interviewService;
         this.documentService = documentService;
+        this.applicationService = applicationService;
+        this.replyService = replyService;
     }
 
     /**
@@ -63,7 +72,7 @@ public class CalendarService {
         // ログインユーザーが登録している企業一覧を取得
         List<CompanyListItem> companies = companyRepository.findAll(userId);
 
-        // 企業ごとに面談・面接と書類の情報を取得
+        // 企業ごとに面談・面接、書類、返信情報を取得
         for (CompanyListItem company : companies) {
 
             String companyId = company.getId();
@@ -136,6 +145,61 @@ public class CalendarService {
                     event.setSourceId(document.getId());
 
                     events.add(event);
+                }
+            }
+
+            // ==============================
+            // 返信予定・返信期限
+            // ==============================
+
+            // 企業に関連する応募・選考情報を取得
+            List<ApplicationListItem> applications =
+                    applicationService.findByCompanyId(userId, companyId);
+
+            for (ApplicationListItem application : applications) {
+
+                // 応募・選考情報に関連する返信情報を取得
+                List<Reply> replies =
+                        replyService.findAll(userId, application.getId());
+
+                for (Reply reply : replies) {
+
+                    // 要返信以外の情報はカレンダーに表示しない
+                    if (!"PENDING".equals(reply.getReplyStatus())) {
+                        continue;
+                    }
+
+                    // 返信予定日
+                    if (reply.getPlannedReplyDate() != null) {
+
+                        CalendarEvent event = new CalendarEvent();
+
+                        event.setEventType("REPLY_PLAN");
+                        event.setTitle(
+                                reply.getReplyTitle() + "（返信予定）");
+                        event.setEventDate(reply.getPlannedReplyDate());
+                        event.setCompanyId(companyId);
+                        event.setCompanyName(companyName);
+                        event.setSourceId(reply.getId());
+
+                        events.add(event);
+                    }
+
+                    // 返信期限日
+                    if (reply.getDeadlineDate() != null) {
+
+                        CalendarEvent event = new CalendarEvent();
+
+                        event.setEventType("REPLY_DEADLINE");
+                        event.setTitle(
+                                reply.getReplyTitle() + "（返信期限）");
+                        event.setEventDate(reply.getDeadlineDate());
+                        event.setCompanyId(companyId);
+                        event.setCompanyName(companyName);
+                        event.setSourceId(reply.getId());
+
+                        events.add(event);
+                    }
                 }
             }
         }
@@ -329,10 +393,12 @@ public class CalendarService {
                 } else {
 
                     // ==============================
+                    // 終日予定
                     // 書類提出予定・提出期限
+                    // 返信予定・返信期限
                     // ==============================
 
-                    // 書類情報は登録された日付に表示する
+                    // 終日予定は登録された日付に表示する
                     // 深夜帯の日付調整は行わない
                     if (date.equals(eventDate)) {
                         dailyEvents.add(event);

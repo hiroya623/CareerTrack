@@ -1,6 +1,7 @@
 
 package com.careertrack.controller;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
@@ -25,6 +26,8 @@ import com.careertrack.service.DocumentService;
 import com.careertrack.model.Document;
 import com.careertrack.service.InterviewService;
 import com.careertrack.model.Interview;
+import com.careertrack.service.ReplyService;
+import com.careertrack.model.Reply;
 
 /**
  * 企業情報に関する画面・リクエストを管理するController
@@ -54,6 +57,10 @@ public class CompanyController {
      * 面談・面接情報に関する業務処理
      */
     private final InterviewService interviewService;
+    /**
+     * 返信情報に関する業務処理
+     */
+    private final ReplyService replyService;
 
     /**
      * コンストラクタ
@@ -62,6 +69,7 @@ public class CompanyController {
      * @param applicationService 応募情報のService
      * @param documentService    書類情報のService
      * @param interviewService   面談・面接情報のService
+     * @param replyService       返信情報のService
      * @param userService        ユーザー情報のService
      */
     public CompanyController(
@@ -69,12 +77,14 @@ public class CompanyController {
             ApplicationService applicationService,
             DocumentService documentService,
             InterviewService interviewService,
+            ReplyService replyService,
             UserService userService) {
 
         this.companyService = companyService;
         this.applicationService = applicationService;
         this.documentService = documentService;
         this.interviewService = interviewService;
+        this.replyService = replyService;
         this.userService = userService;
     }
 
@@ -160,14 +170,48 @@ public class CompanyController {
         // 応募情報ごとのステータス変更履歴を格納する
         Map<String, List<StatusHistory>> statusHistories = new java.util.LinkedHashMap<>();
 
-        // 各応募情報の履歴を取得する
+        // 応募情報ごとの返信情報を格納する
+        Map<String, List<Reply>> repliesByApplication = new java.util.LinkedHashMap<>();
+
+        // 返信IDごとの返信期限超過状態を格納する
+        Map<String, Boolean> replyDeadlineOverdue = new java.util.LinkedHashMap<>();
+
+        // 返信IDごとの返信予定日超過状態を格納する
+        Map<String, Boolean> replyPlannedDateOverdue = new java.util.LinkedHashMap<>();
+
+        // 超過判定に使用する本日の日付を取得する
+        LocalDate today = LocalDate.now();
+
+        // 各応募情報のステータス変更履歴と返信情報を取得する
         for (ApplicationListItem applicationItem : applications) {
 
+            // ステータス変更履歴を取得する
             List<StatusHistory> histories = applicationService.findStatusHistories(
                     userId,
                     applicationItem.getId());
 
             statusHistories.put(applicationItem.getId(), histories);
+
+            // 返信情報を取得する
+            List<Reply> replies = replyService.findAll(
+                    userId,
+                    applicationItem.getId());
+
+            repliesByApplication.put(applicationItem.getId(), replies);
+
+            // 各返信情報の返信期限日・返信予定日の超過状態を判定する
+            for (Reply reply : replies) {
+
+                // 返信期限日の超過状態を格納する
+                replyDeadlineOverdue.put(
+                        reply.getId(),
+                        replyService.isDeadlineOverdue(reply, today));
+
+                // 返信予定日の超過状態を格納する
+                replyPlannedDateOverdue.put(
+                        reply.getId(),
+                        replyService.isPlannedDateOverdue(reply, today));
+            }
         }
 
         // 企業情報を画面に渡す
@@ -187,6 +231,15 @@ public class CompanyController {
 
         // 応募情報ごとのステータス変更履歴を画面に渡す
         model.addAttribute("statusHistories", statusHistories);
+
+        // 応募情報ごとの返信情報を画面に渡す
+        model.addAttribute("repliesByApplication", repliesByApplication);
+
+        // 返信期限日の超過判定結果を画面に渡す
+        model.addAttribute("replyDeadlineOverdue", replyDeadlineOverdue);
+
+        // 返信予定日の超過判定結果を画面に渡す
+        model.addAttribute("replyPlannedDateOverdue", replyPlannedDateOverdue);
 
         return "company-detail";
     }

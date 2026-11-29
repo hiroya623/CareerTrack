@@ -1,4 +1,3 @@
-
 package com.careertrack.dto;
 
 import java.util.Date;
@@ -11,6 +10,7 @@ import java.util.Date;
  * ・応募・選考情報
  * ・提出書類情報
  * ・面談・面接情報
+ * ・返信情報
  *
  * タスク専用のデータはFirestoreに保存せず、
  * 既存の登録情報から画面表示用のデータを生成する。
@@ -20,7 +20,7 @@ public class TaskListItem {
     /**
      * 元の登録情報のドキュメントID
      *
-     * 応募ID、書類ID、面談・面接IDのいずれか。
+     * 応募ID、書類ID、面談・面接ID、返信IDのいずれか。
      */
     private String sourceId;
 
@@ -30,6 +30,7 @@ public class TaskListItem {
      * APPLICATION：応募・選考
      * DOCUMENT：提出書類
      * INTERVIEW：面談・面接
+     * REPLY：返信対応
      */
     private String taskType;
 
@@ -52,15 +53,25 @@ public class TaskListItem {
      * 応募検討
      * 履歴書の提出
      * 一次面接
+     * 面接候補日への回答
      */
     private String title;
+
+    /**
+     * 関連する応募職種・求人名
+     *
+     * 応募・選考タスクや返信対応タスクにおいて、
+     * どの応募情報に関連するタスクかを表示するために使用する。
+     */
+    private String jobTitle;
 
     /**
      * 元の登録情報の状況
      *
      * 応募・選考の場合は選考ステータス、
      * 提出書類の場合は提出状況、
-     * 面談・面接の場合は実施形式などを格納する。
+     * 面談・面接の場合は実施形式、
+     * 返信対応の場合は返信状況を格納する。
      */
     private String status;
 
@@ -69,6 +80,7 @@ public class TaskListItem {
      *
      * 提出書類の場合：提出予定日
      * 面談・面接の場合：実施予定日時
+     * 返信対応の場合：返信予定日
      * 応募・選考の場合：未設定
      */
     private Date plannedDate;
@@ -76,17 +88,24 @@ public class TaskListItem {
     /**
      * 対応期限日
      *
-     * 提出書類の場合は提出期限日を格納する。
+     * 提出書類の場合：提出期限日
+     * 返信対応の場合：返信期限日
      */
     private Date deadlineDate;
 
     /**
      * 対応期限を超過しているかどうか
+     *
+     * 提出期限日または返信期限日が
+     * 本日より前の場合にtrueを設定する。
      */
     private boolean deadlineOverdue;
 
     /**
-     * 提出予定日を超過しているかどうか
+     * 対応予定日を超過しているかどうか
+     *
+     * 提出予定日または返信予定日が
+     * 本日より前の場合にtrueを設定する。
      */
     private boolean plannedDateOverdue;
 
@@ -139,6 +158,15 @@ public class TaskListItem {
 
     public void setTitle(String title) {
         this.title = title;
+    }
+
+    // jobTitleの取得・設定
+    public String getJobTitle() {
+        return jobTitle;
+    }
+
+    public void setJobTitle(String jobTitle) {
+        this.jobTitle = jobTitle;
     }
 
     // statusの取得・設定

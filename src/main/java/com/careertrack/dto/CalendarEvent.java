@@ -6,19 +6,21 @@ import java.util.Date;
 /**
  * カレンダー画面に表示する予定情報を管理するDTOクラス。
  *
- * 面談・面接や書類提出予定など、
+ * 面談・面接、書類提出予定・期限、返信予定・期限など、
  * 異なるModelの情報を共通の形式で管理する。
  *
  * Firestoreへの保存には使用しない。
  */
 public class CalendarEvent {
 
-    /**
+   /**
      * 予定の種類
      *
      * INTERVIEW：面談・面接
      * DOCUMENT_PLAN：書類提出予定
      * DOCUMENT_DEADLINE：書類提出期限
+     * REPLY_PLAN：返信予定
+     * REPLY_DEADLINE：返信期限
      */
     private String eventType;
 
