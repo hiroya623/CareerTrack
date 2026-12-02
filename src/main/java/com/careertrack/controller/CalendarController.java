@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 
 import com.careertrack.service.CalendarService;
 import com.careertrack.service.UserService;
+import com.careertrack.constant.CalendarConstants;
 
 /**
  * カレンダー画面に関する処理を管理するControllerクラス。
@@ -103,8 +104,8 @@ public class CalendarController {
         if ("week".equals(view)) {
 
             // 時間軸の開始時刻と終了時刻
-            final int startHour = 7;
-            final int endHour = 27;
+            final int startHour = CalendarConstants.WEEK_START_HOUR;
+            final int endHour = CalendarConstants.WEEK_END_HOUR;
 
             // 7:00～27:00の時間軸の目盛りを生成
             List<Integer> calendarHours = IntStream
@@ -117,10 +118,10 @@ public class CalendarController {
             model.addAttribute("startHour", startHour);
             model.addAttribute("endHour", endHour);
 
-            // 時間軸全体の長さ（1200分）
+            // 時間軸全体の長さ（分）
             model.addAttribute(
                     "totalMinutes",
-                    (endHour - startHour) * 60);
+                    CalendarConstants.TOTAL_MINUTES);
 
             // 表示する週の開始日（日曜日）
             LocalDate weekStart = selectedDate.minusDays(

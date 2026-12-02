@@ -7,6 +7,8 @@ import org.springframework.stereotype.Repository;
 import com.careertrack.model.AppUser;
 import com.google.cloud.firestore.DocumentSnapshot;
 import com.google.cloud.firestore.Firestore;
+import com.google.cloud.firestore.CollectionReference;
+import com.google.cloud.firestore.QuerySnapshot;
 
 /**
  * ユーザー情報をFirestoreで管理するRepository
@@ -16,11 +18,11 @@ import com.google.cloud.firestore.Firestore;
 @Repository
 public class UserRepository {
 
-    // Firestore接続用インスタンス
-    private final Firestore firestore;
-
     // ユーザー情報を保存するコレクション名
     private static final String COLLECTION_NAME = "users";
+
+    // Firestore接続用インスタンス
+    private final Firestore firestore;
 
     /**
      * Firestoreインスタンスを受け取る
@@ -39,7 +41,7 @@ public class UserRepository {
     public void save(AppUser user) {
 
         try {
-            firestore.collection(COLLECTION_NAME)
+            getCollection()
                     .document(user.getId())
                     .set(user)
                     .get();
@@ -64,8 +66,7 @@ public class UserRepository {
     public AppUser findById(String userId) {
 
         try {
-            DocumentSnapshot snapshot = firestore
-                    .collection(COLLECTION_NAME)
+            DocumentSnapshot snapshot = getCollection()
                     .document(userId)
                     .get()
                     .get();
@@ -96,8 +97,7 @@ public class UserRepository {
     public AppUser findByEmail(String email) {
 
         try {
-            var querySnapshot = firestore
-                    .collection(COLLECTION_NAME)
+            QuerySnapshot querySnapshot = getCollection()
                     .whereEqualTo("email", email)
                     .limit(1)
                     .get()
@@ -130,5 +130,14 @@ public class UserRepository {
      */
     public boolean existsByEmail(String email) {
         return findByEmail(email) != null;
+    }
+
+    /**
+     * ユーザー情報を管理するコレクションを取得する。
+     *
+     * @return ユーザー情報のコレクション
+     */
+    private CollectionReference getCollection() {
+        return firestore.collection(COLLECTION_NAME);
     }
 }

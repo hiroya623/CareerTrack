@@ -18,6 +18,7 @@ import com.careertrack.model.Document;
 import com.careertrack.model.Interview;
 import com.careertrack.model.Reply;
 import com.careertrack.util.DateUtils;
+import com.careertrack.constant.CalendarConstants;
 
 /**
  * カレンダー画面に表示する予定情報を取得・集約するサービスクラス。
@@ -32,24 +33,9 @@ import com.careertrack.util.DateUtils;
 public class CalendarService {
 
     /**
-     * 週表示の時間軸の開始時刻
-     */
-    private static final int WEEK_START_HOUR = 7;
-
-    /**
-     * 週表示の時間軸の終了時刻
-     */
-    private static final int WEEK_END_HOUR = 27;
-
-    /**
      * 面談・面接の標準表示時間（分）
      */
     private static final int DEFAULT_DURATION_MINUTES = 60;
-
-    /**
-     * 深夜帯を前日の予定として扱う境界時刻
-     */
-    private static final int NEXT_DAY_BOUNDARY_HOUR = 3;
 
     private final CompanyService companyService;
     private final InterviewService interviewService;
@@ -383,7 +369,7 @@ public class CalendarService {
                     int minute = eventDateTime.getMinute();
 
                     // 0:00～2:59は前日の24:00～26:59として扱う
-                    if (hour < NEXT_DAY_BOUNDARY_HOUR) {
+                    if (hour < CalendarConstants.NEXT_DAY_BOUNDARY_HOUR) {
 
                         eventDate = eventDate.minusDays(1);
                         hour += 24;
@@ -395,17 +381,17 @@ public class CalendarService {
                     }
 
                     // 時間軸の表示範囲外の予定は除外
-                    if (hour < WEEK_START_HOUR
-                            || hour >= WEEK_END_HOUR) {
+                    if (hour < CalendarConstants.WEEK_START_HOUR
+                            || hour >= CalendarConstants.WEEK_END_HOUR) {
 
                         continue;
                     }
 
                     // 7:00からの経過分数を計算
-                    int startMinutes = (hour - WEEK_START_HOUR) * 60 + minute;
+                    int startMinutes = (hour - CalendarConstants.WEEK_START_HOUR) * 60 + minute;
 
                     // 時間軸全体の長さ（1200分）
-                    int totalMinutes = (WEEK_END_HOUR - WEEK_START_HOUR) * 60;
+                    int totalMinutes = CalendarConstants.TOTAL_MINUTES;
 
                     // 27:00を超えないように表示時間を調整
                     int durationMinutes = Math.min(
