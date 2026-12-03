@@ -7,9 +7,8 @@ import java.util.concurrent.ExecutionException;
 
 import org.springframework.stereotype.Repository;
 
-import com.careertrack.model.Application;
 import com.careertrack.dto.ApplicationListItem;
-
+import com.careertrack.model.Application;
 import com.google.cloud.firestore.CollectionReference;
 import com.google.cloud.firestore.DocumentSnapshot;
 import com.google.cloud.firestore.Firestore;
@@ -27,7 +26,12 @@ import com.google.cloud.firestore.QuerySnapshot;
 public class ApplicationRepository {
 
     /**
-     * Firestoreの応募情報コレクション名
+     * ユーザー情報を管理するコレクション名
+     */
+    private static final String USERS_COLLECTION_NAME = "users";
+
+    /**
+     * 応募情報を管理するコレクション名
      */
     private static final String COLLECTION_NAME = "applications";
 
@@ -52,8 +56,7 @@ public class ApplicationRepository {
      * @return 応募情報コレクション
      */
     private CollectionReference getCollection(String userId) {
-
-        return firestore.collection("users")
+        return firestore.collection(USERS_COLLECTION_NAME)
                 .document(userId)
                 .collection(COLLECTION_NAME);
     }
@@ -209,39 +212,40 @@ public class ApplicationRepository {
                 // Firestoreの保存データをApplicationモデルに変換
                 Application application = document.toObject(Application.class);
 
-                if (application != null) {
-
-                    // 一覧表示用DTOを作成
-                    ApplicationListItem item = new ApplicationListItem();
-
-                    // FirestoreのドキュメントIDを設定
-                    item.setId(document.getId());
-
-                    // 応募情報の表示項目を設定
-                    item.setJobTitle(application.getJobTitle());
-                    item.setJobSiteName(application.getJobSiteName());
-                    item.setJobPostingUrl(application.getJobPostingUrl());
-                    item.setStatus(application.getStatus());
-                    item.setAppliedAt(application.getAppliedAt());
-                    item.setMemo(application.getMemo());
-
-                    applications.add(item);
+                // 応募情報が取得できなかった場合は処理をスキップ
+                if (application == null) {
+                    continue;
                 }
+
+                // 一覧表示用DTOを作成
+                ApplicationListItem item = new ApplicationListItem();
+
+                // FirestoreのドキュメントIDを設定
+                item.setId(document.getId());
+
+                // 応募情報の表示項目を設定
+                item.setJobTitle(application.getJobTitle());
+                item.setJobSiteName(application.getJobSiteName());
+                item.setJobPostingUrl(application.getJobPostingUrl());
+                item.setStatus(application.getStatus());
+                item.setAppliedAt(application.getAppliedAt());
+                item.setMemo(application.getMemo());
+
+                // 一覧に追加
+                applications.add(item);
             }
 
             return applications;
 
         } catch (InterruptedException e) {
-
             Thread.currentThread().interrupt();
 
             throw new IllegalStateException(
-                    "企業別応募情報の取得中に処理が中断されました。", e);
+                    "応募情報の取得中に処理が中断されました。", e);
 
         } catch (ExecutionException e) {
-
             throw new IllegalStateException(
-                    "企業別応募情報の取得に失敗しました。", e);
+                    "応募情報の取得に失敗しました。", e);
         }
     }
 

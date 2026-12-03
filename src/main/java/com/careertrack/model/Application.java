@@ -5,7 +5,7 @@ import java.util.Date;
 import org.springframework.format.annotation.DateTimeFormat;
 
 /**
- * 応募情報を管理するモデルクラス
+ * 応募情報を管理するModelクラス。
  *
  * 企業情報（Company）とは別に、求人ごとの応募・選考情報を管理する。
  * 1つの企業に対して複数の応募情報を登録できる。
@@ -68,8 +68,9 @@ public class Application {
 
     /**
      * 応募日
+     *
+     * 画面からyyyy-MM-dd形式で受け取る。
      */
-    // 応募日（画面から yyyy-MM-dd 形式で受け取る）
     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
     private Date appliedAt;
 
@@ -95,7 +96,6 @@ public class Application {
     public Application() {
     }
 
-    // companyIdの取得・設定
     public String getCompanyId() {
         return companyId;
     }

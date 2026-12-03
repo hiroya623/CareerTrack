@@ -26,14 +26,19 @@ import com.google.cloud.firestore.QuerySnapshot;
 public class ReplyRepository {
 
     /**
-     * Firestoreの応募コレクション名
+     * ユーザー情報を管理するコレクション名
      */
-    private static final String APPLICATIONS_COLLECTION = "applications";
+    private static final String USERS_COLLECTION_NAME = "users";
 
     /**
-     * Firestoreの返信コレクション名
+     * 応募情報を管理するコレクション名
      */
-    private static final String REPLIES_COLLECTION = "replies";
+    private static final String APPLICATIONS_COLLECTION_NAME = "applications";
+
+    /**
+     * 返信情報を管理するコレクション名
+     */
+    private static final String COLLECTION_NAME = "replies";
 
     /**
      * Firestore接続オブジェクト
@@ -60,11 +65,11 @@ public class ReplyRepository {
             String userId,
             String applicationId) {
 
-        return firestore.collection("users")
+        return firestore.collection(USERS_COLLECTION_NAME)
                 .document(userId)
-                .collection(APPLICATIONS_COLLECTION)
+                .collection(APPLICATIONS_COLLECTION_NAME)
                 .document(applicationId)
-                .collection(REPLIES_COLLECTION);
+                .collection(COLLECTION_NAME);
     }
 
     /**
@@ -104,7 +109,6 @@ public class ReplyRepository {
             return replyId;
 
         } catch (InterruptedException e) {
-
             // 割り込み状態を復元する
             Thread.currentThread().interrupt();
 
@@ -112,7 +116,6 @@ public class ReplyRepository {
                     "返信情報の保存中に処理が中断されました。", e);
 
         } catch (ExecutionException e) {
-
             throw new IllegalStateException(
                     "返信情報の保存に失敗しました。", e);
         }
@@ -142,26 +145,16 @@ public class ReplyRepository {
                 return null;
             }
 
-            // FirestoreのデータをModelに変換する
-            Reply reply = snapshot.toObject(Reply.class);
-
-            if (reply != null) {
-
-                // FirestoreのドキュメントIDをModelに設定する
-                reply.setId(snapshot.getId());
-            }
-
-            return reply;
+            // Firestoreのデータを返信情報モデルに変換する
+            return toReply(snapshot);
 
         } catch (InterruptedException e) {
-
             Thread.currentThread().interrupt();
 
             throw new IllegalStateException(
                     "返信情報の取得中に処理が中断されました。", e);
 
         } catch (ExecutionException e) {
-
             throw new IllegalStateException(
                     "返信情報の取得に失敗しました。", e);
         }
@@ -179,24 +172,18 @@ public class ReplyRepository {
             String applicationId) {
 
         try {
-
             QuerySnapshot querySnapshot = getCollection(userId, applicationId)
                     .get()
                     .get();
 
             List<Reply> replies = new ArrayList<>();
 
-            // Firestoreの各ドキュメントをModelに変換する
+            // Firestoreの各ドキュメントを返信情報モデルに変換する
             for (DocumentSnapshot snapshot : querySnapshot.getDocuments()) {
 
-                Reply reply = snapshot.toObject(Reply.class);
+                Reply reply = toReply(snapshot);
 
                 if (reply != null) {
-
-                    // FirestoreのドキュメントIDをModelに設定する
-                    reply.setId(snapshot.getId());
-
-                    // 返信情報一覧に追加する
                     replies.add(reply);
                 }
             }
@@ -204,14 +191,12 @@ public class ReplyRepository {
             return replies;
 
         } catch (InterruptedException e) {
-
             Thread.currentThread().interrupt();
 
             throw new IllegalStateException(
                     "返信情報一覧の取得中に処理が中断されました。", e);
 
         } catch (ExecutionException e) {
-
             throw new IllegalStateException(
                     "返信情報一覧の取得に失敗しました。", e);
         }
@@ -237,14 +222,12 @@ public class ReplyRepository {
                     .get();
 
         } catch (InterruptedException e) {
-
             Thread.currentThread().interrupt();
 
             throw new IllegalStateException(
                     "返信情報の削除中に処理が中断されました。", e);
 
         } catch (ExecutionException e) {
-
             throw new IllegalStateException(
                     "返信情報の削除に失敗しました。", e);
         }
@@ -272,14 +255,12 @@ public class ReplyRepository {
                     .exists();
 
         } catch (InterruptedException e) {
-
             Thread.currentThread().interrupt();
 
             throw new IllegalStateException(
                     "返信情報の存在確認中に処理が中断されました。", e);
 
         } catch (ExecutionException e) {
-
             throw new IllegalStateException(
                     "返信情報の存在確認に失敗しました。", e);
         }
@@ -311,16 +292,33 @@ public class ReplyRepository {
             return !querySnapshot.isEmpty();
 
         } catch (InterruptedException e) {
-
             Thread.currentThread().interrupt();
 
             throw new IllegalStateException(
                     "応募情報に紐付く返信情報の存在確認中に処理が中断されました。", e);
 
         } catch (ExecutionException e) {
-
             throw new IllegalStateException(
                     "応募情報に紐付く返信情報の存在確認に失敗しました。", e);
         }
+    }
+
+    /**
+     * Firestoreのドキュメントを返信情報モデルに変換する。
+     *
+     * FirestoreのドキュメントIDもモデルに設定する。
+     *
+     * @param snapshot Firestoreのドキュメント
+     * @return 返信情報。変換結果が存在しない場合はnull
+     */
+    private Reply toReply(DocumentSnapshot snapshot) {
+
+        Reply reply = snapshot.toObject(Reply.class);
+
+        if (reply != null) {
+            reply.setId(snapshot.getId());
+        }
+
+        return reply;
     }
 }

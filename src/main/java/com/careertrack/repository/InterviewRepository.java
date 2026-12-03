@@ -2,11 +2,13 @@ package com.careertrack.repository;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.ExecutionException;
 
 import org.springframework.stereotype.Repository;
 
 import com.careertrack.model.Interview;
 import com.google.cloud.firestore.CollectionReference;
+import com.google.cloud.firestore.DocumentReference;
 import com.google.cloud.firestore.DocumentSnapshot;
 import com.google.cloud.firestore.Firestore;
 import com.google.cloud.firestore.QueryDocumentSnapshot;
@@ -22,6 +24,21 @@ import com.google.cloud.firestore.QueryDocumentSnapshot;
  */
 @Repository
 public class InterviewRepository {
+
+    /**
+     * ユーザー情報を管理するコレクション名
+     */
+    private static final String USERS_COLLECTION_NAME = "users";
+
+    /**
+     * 企業情報を管理するコレクション名
+     */
+    private static final String COMPANIES_COLLECTION_NAME = "companies";
+
+    /**
+     * 面談・面接情報を管理するコレクション名
+     */
+    private static final String COLLECTION_NAME = "interviews";
 
     /**
      * Firestoreへの接続に使用するインスタンス
@@ -44,13 +61,15 @@ public class InterviewRepository {
      * @param companyId 企業ID
      * @return 面談・面接情報コレクション
      */
-    private CollectionReference getCollection(String userId, String companyId) {
+    private CollectionReference getCollection(
+            String userId,
+            String companyId) {
 
-        return firestore.collection("users")
+        return firestore.collection(USERS_COLLECTION_NAME)
                 .document(userId)
-                .collection("companies")
+                .collection(COMPANIES_COLLECTION_NAME)
                 .document(companyId)
-                .collection("interviews");
+                .collection(COLLECTION_NAME);
     }
 
     /**
@@ -64,7 +83,8 @@ public class InterviewRepository {
     public String save(String userId, String companyId, Interview interview) {
 
         try {
-            var documentReference = getCollection(userId, companyId).document();
+            DocumentReference documentReference = getCollection(userId, companyId)
+                    .document();
 
             interview.setId(documentReference.getId());
 
@@ -72,8 +92,15 @@ public class InterviewRepository {
 
             return documentReference.getId();
 
-        } catch (Exception e) {
-            throw new RuntimeException("面談・面接情報の登録に失敗しました。", e);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+
+            throw new IllegalStateException(
+                    "面談・面接情報の登録中に処理が中断されました。", e);
+
+        } catch (ExecutionException e) {
+            throw new IllegalStateException(
+                    "面談・面接情報の登録に失敗しました。", e);
         }
     }
 
@@ -94,20 +121,27 @@ public class InterviewRepository {
                     .get()
                     .getDocuments();
 
+            // Firestoreの各ドキュメントを面談・面接情報モデルに変換する
             for (QueryDocumentSnapshot document : documents) {
 
-                Interview interview = document.toObject(Interview.class);
+                Interview interview = toInterview(document);
 
-                // FirestoreのドキュメントIDをModelに設定する
-                interview.setId(document.getId());
-
-                interviews.add(interview);
+                if (interview != null) {
+                    interviews.add(interview);
+                }
             }
 
             return interviews;
 
-        } catch (Exception e) {
-            throw new RuntimeException("面談・面接情報の取得に失敗しました。", e);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+
+            throw new IllegalStateException(
+                    "面談・面接情報一覧の取得中に処理が中断されました。", e);
+
+        } catch (ExecutionException e) {
+            throw new IllegalStateException(
+                    "面談・面接情報一覧の取得に失敗しました。", e);
         }
     }
 
@@ -131,16 +165,17 @@ public class InterviewRepository {
                 return null;
             }
 
-            Interview interview = document.toObject(Interview.class);
+            return toInterview(document);
 
-            if (interview != null) {
-                interview.setId(document.getId());
-            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
 
-            return interview;
+            throw new IllegalStateException(
+                    "面談・面接情報の取得中に処理が中断されました。", e);
 
-        } catch (Exception e) {
-            throw new RuntimeException("面談・面接情報の取得に失敗しました。", e);
+        } catch (ExecutionException e) {
+            throw new IllegalStateException(
+                    "面談・面接情報の取得に失敗しました。", e);
         }
     }
 
@@ -159,8 +194,15 @@ public class InterviewRepository {
                     .set(interview)
                     .get();
 
-        } catch (Exception e) {
-            throw new RuntimeException("面談・面接情報の更新に失敗しました。", e);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+
+            throw new IllegalStateException(
+                    "面談・面接情報の更新中に処理が中断されました。", e);
+
+        } catch (ExecutionException e) {
+            throw new IllegalStateException(
+                    "面談・面接情報の更新に失敗しました。", e);
         }
     }
 
@@ -179,8 +221,34 @@ public class InterviewRepository {
                     .delete()
                     .get();
 
-        } catch (Exception e) {
-            throw new RuntimeException("面談・面接情報の削除に失敗しました。", e);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+
+            throw new IllegalStateException(
+                    "面談・面接情報の削除中に処理が中断されました。", e);
+
+        } catch (ExecutionException e) {
+            throw new IllegalStateException(
+                    "面談・面接情報の削除に失敗しました。", e);
         }
+    }
+
+    /**
+     * Firestoreのドキュメントを面談・面接情報モデルに変換する。
+     *
+     * FirestoreのドキュメントIDもモデルに設定する。
+     *
+     * @param snapshot Firestoreのドキュメント
+     * @return 面談・面接情報。変換結果が存在しない場合はnull
+     */
+    private Interview toInterview(DocumentSnapshot snapshot) {
+
+        Interview interview = snapshot.toObject(Interview.class);
+
+        if (interview != null) {
+            interview.setId(snapshot.getId());
+        }
+
+        return interview;
     }
 }

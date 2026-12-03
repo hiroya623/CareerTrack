@@ -9,7 +9,6 @@ import org.springframework.stereotype.Repository;
 
 import com.careertrack.model.StatusHistory;
 import com.google.cloud.firestore.CollectionReference;
-import com.google.cloud.firestore.DocumentSnapshot;
 import com.google.cloud.firestore.Firestore;
 import com.google.cloud.firestore.QueryDocumentSnapshot;
 
@@ -21,9 +20,24 @@ import com.google.cloud.firestore.QueryDocumentSnapshot;
 @Repository
 public class StatusHistoryRepository {
 
-    private static final String APPLICATIONS_COLLECTION = "applications";
-    private static final String HISTORIES_COLLECTION = "statusHistories";
+    /**
+     * ユーザー情報を管理するコレクション名
+     */
+    private static final String USERS_COLLECTION_NAME = "users";
 
+    /**
+     * 応募情報を管理するコレクション名
+     */
+    private static final String APPLICATIONS_COLLECTION_NAME = "applications";
+
+    /**
+     * ステータス変更履歴を管理するコレクション名
+     */
+    private static final String COLLECTION_NAME = "statusHistories";
+
+    /**
+     * Firestore接続オブジェクト
+     */
     private final Firestore firestore;
 
     /**
@@ -45,12 +59,15 @@ public class StatusHistoryRepository {
      * @param applicationId 応募情報ID
      * @return 履歴コレクション
      */
-    private CollectionReference getCollection(String userId, String applicationId) {
-        return firestore.collection("users")
+    private CollectionReference getCollection(
+            String userId,
+            String applicationId) {
+
+        return firestore.collection(USERS_COLLECTION_NAME)
                 .document(userId)
-                .collection(APPLICATIONS_COLLECTION)
+                .collection(APPLICATIONS_COLLECTION_NAME)
                 .document(applicationId)
-                .collection(HISTORIES_COLLECTION);
+                .collection(COLLECTION_NAME);
     }
 
     /**
@@ -75,7 +92,8 @@ public class StatusHistoryRepository {
 
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            throw new IllegalStateException("ステータス履歴の保存が中断されました。", e);
+            throw new IllegalStateException(
+                    "ステータス履歴の保存が中断されました。", e);
 
         } catch (ExecutionException e) {
             throw new IllegalStateException("ステータス履歴の保存に失敗しました。", e);

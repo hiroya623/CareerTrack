@@ -7,11 +7,11 @@ import org.springframework.format.annotation.DateTimeFormat;
 /**
  * 企業ごとの書類提出情報を管理するModelクラス。
  *
- * Firestoreの以下の場所に保存する。
- * users/{userId}/companies/{companyId}/documents/{documentId}
- *
- * このクラスでは書類ファイル本体は保存せず、
+ * 書類ファイル本体は保存せず、
  * 書類の提出状況や提出予定日などの管理情報のみを扱う。
+ *
+ * Firestore保存先：
+ * users/{userId}/companies/{companyId}/documents/{documentId}
  */
 public class Document {
 

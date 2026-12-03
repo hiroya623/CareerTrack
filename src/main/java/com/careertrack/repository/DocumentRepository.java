@@ -25,14 +25,19 @@ import com.google.cloud.firestore.QuerySnapshot;
 public class DocumentRepository {
 
     /**
-     * Firestoreの企業コレクション名
+     * ユーザー情報を管理するコレクション名
      */
-    private static final String COMPANIES_COLLECTION = "companies";
+    private static final String USERS_COLLECTION_NAME = "users";
 
     /**
-     * Firestoreの書類コレクション名
+     * 企業情報を管理するコレクション名
      */
-    private static final String DOCUMENTS_COLLECTION = "documents";
+    private static final String COMPANIES_COLLECTION_NAME = "companies";
+
+    /**
+     * 書類情報を管理するコレクション名
+     */
+    private static final String COLLECTION_NAME = "documents";
 
     /**
      * Firestore接続オブジェクト
@@ -55,13 +60,15 @@ public class DocumentRepository {
      * @param companyId 企業ID
      * @return 書類情報コレクション
      */
-    private CollectionReference getCollection(String userId, String companyId) {
+    private CollectionReference getCollection(
+            String userId,
+            String companyId) {
 
-        return firestore.collection("users")
+        return firestore.collection(USERS_COLLECTION_NAME)
                 .document(userId)
-                .collection(COMPANIES_COLLECTION)
+                .collection(COMPANIES_COLLECTION_NAME)
                 .document(companyId)
-                .collection(DOCUMENTS_COLLECTION);
+                .collection(COLLECTION_NAME);
     }
 
     /**
@@ -136,16 +143,8 @@ public class DocumentRepository {
                 return null;
             }
 
-            // FirestoreのデータをModelに変換する
-            Document document = snapshot.toObject(Document.class);
-
-            if (document != null) {
-
-                // FirestoreのドキュメントIDをModelに設定する
-                document.setId(snapshot.getId());
-            }
-
-            return document;
+            // Firestoreのデータを書類情報モデルに変換する
+            return toDocument(snapshot);
 
         } catch (InterruptedException e) {
 
@@ -178,18 +177,12 @@ public class DocumentRepository {
 
             List<Document> documents = new ArrayList<>();
 
-            // Firestoreの各ドキュメントをModelに変換する
+            // Firestoreの各ドキュメントを書類情報モデルに変換する
             for (DocumentSnapshot snapshot : querySnapshot.getDocuments()) {
 
-                // FirestoreのデータをModelに変換する
-                Document document = snapshot.toObject(Document.class);
+                Document document = toDocument(snapshot);
 
                 if (document != null) {
-
-                    // FirestoreのドキュメントIDをModelに設定する
-                    document.setId(snapshot.getId());
-
-                    // 書類一覧に追加する
                     documents.add(document);
                 }
             }
@@ -230,16 +223,14 @@ public class DocumentRepository {
                     .get();
 
         } catch (InterruptedException e) {
-
             Thread.currentThread().interrupt();
 
             throw new IllegalStateException(
-                    "書類情報の削除中に処理が中断されました。", e);
+                    "書類情報の取得中に処理が中断されました。", e);
 
         } catch (ExecutionException e) {
-
             throw new IllegalStateException(
-                    "書類情報の削除に失敗しました。", e);
+                    "書類情報の取得に失敗しました。", e);
         }
     }
 
@@ -276,5 +267,24 @@ public class DocumentRepository {
             throw new IllegalStateException(
                     "書類情報の存在確認に失敗しました。", e);
         }
+    }
+
+    /**
+     * Firestoreのドキュメントを書類情報モデルに変換する。
+     *
+     * FirestoreのドキュメントIDもモデルに設定する。
+     *
+     * @param snapshot Firestoreのドキュメント
+     * @return 書類情報。変換結果が存在しない場合はnull
+     */
+    private Document toDocument(DocumentSnapshot snapshot) {
+
+        Document document = snapshot.toObject(Document.class);
+
+        if (document != null) {
+            document.setId(snapshot.getId());
+        }
+
+        return document;
     }
 }

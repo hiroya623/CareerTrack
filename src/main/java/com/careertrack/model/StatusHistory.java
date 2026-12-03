@@ -3,10 +3,13 @@ package com.careertrack.model;
 import java.util.Date;
 
 /**
- * 応募情報のステータス変更履歴を管理するモデルクラス。
+ * 応募情報のステータス変更履歴を管理するModelクラス。
  *
  * 応募情報のステータスが変更された際に、
  * 変更前後のステータスや変更日時などを保持する。
+ *
+ * Firestore保存先：
+ * users/{userId}/applications/{applicationId}/statusHistories/{historyId}
  */
 public class StatusHistory {
 
@@ -36,8 +39,9 @@ public class StatusHistory {
     private String memo;
 
     /**
-     * Firestoreからデータを読み込む際に使用する
-     * 引数なしコンストラクタ。
+     * デフォルトコンストラクタ。
+     *
+     * Firestoreからデータを取得する際に使用する。
      */
     public StatusHistory() {
     }

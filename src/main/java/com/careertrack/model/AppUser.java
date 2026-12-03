@@ -3,25 +3,38 @@ package com.careertrack.model;
 import java.util.Date;
 
 /**
- * CareerTrackを利用するユーザーの情報を管理するクラス
+ * CareerTrackを利用するユーザーの情報を管理するModelクラス。
  *
- * Firestoreのusersコレクションに保存するデータを定義する。
+ * ユーザーの基本情報および認証に必要な情報を管理する。
+ *
+ * Firestore保存先：
+ * users/{userId}
  */
 public class AppUser {
 
-    // ユーザーを識別するID
+    /**
+     * ユーザーを識別するID
+     */
     private String id;
 
-    // ユーザーの氏名
+    /**
+     * ユーザーの氏名
+     */
     private String name;
 
-    // ログインに使用するメールアドレス
+    /**
+     * ログインに使用するメールアドレス
+     */
     private String email;
 
-    // BCryptでハッシュ化したパスワード
+    /**
+     * BCryptでハッシュ化したパスワード
+     */
     private String passwordHash;
 
-    // ユーザー登録日時
+    /**
+     * ユーザー登録日時
+     */
     private Date createdAt;
 
     /**
@@ -31,7 +44,7 @@ public class AppUser {
     }
 
     /**
-     * ユーザー情報を取得する
+     * ユーザーIDを取得する
      *
      * @return ユーザーID
      */

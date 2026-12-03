@@ -3,10 +3,13 @@ package com.careertrack.model;
 import java.util.Date;
 
 /**
- * 企業情報を管理するModelクラス
+ * 企業情報を管理するModelクラス。
  *
- * Firestoreのcompaniesコレクションに保存する
- * 企業情報のデータ構造を定義する。
+ * ユーザーごとの企業基本情報、事業内容、
+ * メモなどの管理情報を定義する。
+ *
+ * Firestore保存先：
+ * users/{userId}/companies/{companyId}
  */
 public class Company {
 

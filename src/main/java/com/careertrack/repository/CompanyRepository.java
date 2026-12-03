@@ -6,8 +6,8 @@ import java.util.UUID;
 
 import org.springframework.stereotype.Repository;
 
-import com.careertrack.model.Company;
 import com.careertrack.dto.CompanyListItem;
+import com.careertrack.model.Company;
 import com.google.cloud.firestore.CollectionReference;
 import com.google.cloud.firestore.DocumentReference;
 import com.google.cloud.firestore.DocumentSnapshot;
@@ -22,6 +22,16 @@ import com.google.cloud.firestore.QuerySnapshot;
  */
 @Repository
 public class CompanyRepository {
+
+    /**
+     * ユーザー情報を管理するコレクション名
+     */
+    private static final String USERS_COLLECTION_NAME = "users";
+
+    /**
+     * 企業情報を管理するコレクション名
+     */
+    private static final String COLLECTION_NAME = "companies";
 
     /**
      * Firestoreのインスタンス
@@ -44,9 +54,9 @@ public class CompanyRepository {
      * @return 企業情報のコレクション
      */
     private CollectionReference getCollection(String userId) {
-        return firestore.collection("users")
+        return firestore.collection(USERS_COLLECTION_NAME)
                 .document(userId)
-                .collection("companies");
+                .collection(COLLECTION_NAME);
     }
 
     /**
@@ -149,23 +159,25 @@ public class CompanyRepository {
                 Company company = document.toObject(Company.class);
 
                 // 企業情報が取得できた場合のみ一覧に追加
-                if (company != null) {
-
-                    // 一覧表示用DTOを作成
-                    CompanyListItem item = new CompanyListItem();
-
-                    // FirestoreのドキュメントIDを企業IDとして設定
-                    item.setId(document.getId());
-
-                    // 企業情報を設定
-                    item.setCompanyName(company.getCompanyName());
-                    item.setCompanyUrl(company.getCompanyUrl());
-                    item.setLocation(company.getLocation());
-                    item.setUpdatedAt(company.getUpdatedAt());
-
-                    // 一覧に追加
-                    companies.add(item);
+                // 企業情報が取得できなかった場合は処理をスキップ
+                if (company == null) {
+                    continue;
                 }
+
+                // 一覧表示用DTOを作成
+                CompanyListItem item = new CompanyListItem();
+
+                // FirestoreのドキュメントIDを企業IDとして設定
+                item.setId(document.getId());
+
+                // 企業情報を設定
+                item.setCompanyName(company.getCompanyName());
+                item.setCompanyUrl(company.getCompanyUrl());
+                item.setLocation(company.getLocation());
+                item.setUpdatedAt(company.getUpdatedAt());
+
+                // 一覧に追加
+                companies.add(item);
             }
 
             return companies;
