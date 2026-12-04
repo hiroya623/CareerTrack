@@ -3,7 +3,7 @@ package com.careertrack.dto;
 import java.util.Date;
 
 /**
- * タスク一覧画面に表示する情報を管理するDTOクラス。
+ * ホーム画面のタスク一覧に表示する情報を管理するDTOクラス。
  *
  * 企業ごとに登録されている以下の情報を集約する。
  *

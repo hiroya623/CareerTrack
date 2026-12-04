@@ -3,10 +3,12 @@ package com.careertrack.dto;
 import java.util.Date;
 
 /**
- * 応募情報一覧画面に表示するデータを管理するDTOクラス
+ * 応募情報一覧に表示するデータを管理するDTOクラス。
  *
  * FirestoreのドキュメントIDと応募情報の表示項目をまとめる。
  * Firestoreに保存するApplicationモデルとは役割を分ける。
+ *
+ * Firestoreへの保存には使用しない。
  */
 public class ApplicationListItem {
 
@@ -53,7 +55,6 @@ public class ApplicationListItem {
     public ApplicationListItem() {
     }
 
-    // idの取得・設定
     public String getId() {
         return id;
     }

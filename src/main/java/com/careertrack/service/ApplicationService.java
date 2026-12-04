@@ -10,6 +10,7 @@ import java.util.Objects;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
+import com.careertrack.constant.ApplicationStatus;
 import com.careertrack.dto.ApplicationListItem;
 import com.careertrack.model.Application;
 import com.careertrack.model.StatusHistory;
@@ -237,14 +238,14 @@ public class ApplicationService {
         }
 
         return switch (status) {
-            case "INTERVIEW" -> 1;
-            case "DOCUMENTS" -> 2;
-            case "CASUAL_INTERVIEW" -> 3;
-            case "SCOUT" -> 4;
-            case "INTERESTED" -> 5;
-            case "ACCEPTED" -> 6;
-            case "REJECTED" -> 7;
-            case "DECLINED" -> 8;
+            case ApplicationStatus.INTERVIEW -> 1;
+            case ApplicationStatus.DOCUMENTS -> 2;
+            case ApplicationStatus.CASUAL_INTERVIEW -> 3;
+            case ApplicationStatus.SCOUT -> 4;
+            case ApplicationStatus.INTERESTED -> 5;
+            case ApplicationStatus.ACCEPTED -> 6;
+            case ApplicationStatus.REJECTED -> 7;
+            case ApplicationStatus.DECLINED -> 8;
             default -> 99;
         };
     }
@@ -362,14 +363,14 @@ public class ApplicationService {
 
         // 応募・選考状況が許可された値か確認する
         List<String> allowedStatuses = List.of(
-                "INTERESTED",
-                "SCOUT",
-                "CASUAL_INTERVIEW",
-                "DOCUMENTS",
-                "INTERVIEW",
-                "ACCEPTED",
-                "REJECTED",
-                "DECLINED");
+                ApplicationStatus.INTERESTED,
+                ApplicationStatus.SCOUT,
+                ApplicationStatus.CASUAL_INTERVIEW,
+                ApplicationStatus.DOCUMENTS,
+                ApplicationStatus.INTERVIEW,
+                ApplicationStatus.ACCEPTED,
+                ApplicationStatus.REJECTED,
+                ApplicationStatus.DECLINED);
 
         if (!allowedStatuses.contains(application.getStatus())) {
             throw new IllegalArgumentException(

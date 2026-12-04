@@ -3,7 +3,7 @@ package com.careertrack.dto;
 import java.util.Date;
 
 /**
- * 企業一覧画面に表示する情報を管理するDTOクラス
+ * 企業一覧画面に表示する情報を管理するDTOクラス。
  *
  * FirestoreのドキュメントIDと企業情報をまとめ、
  * 企業一覧画面で使用する。

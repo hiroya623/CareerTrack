@@ -7,6 +7,7 @@ import java.util.List;
 
 import org.springframework.stereotype.Service;
 
+import com.careertrack.constant.DocumentStatus;
 import com.careertrack.model.Document;
 import com.careertrack.repository.CompanyRepository;
 import com.careertrack.repository.DocumentRepository;
@@ -74,7 +75,7 @@ public class DocumentService {
         if (document.getSubmissionStatus() == null
                 || document.getSubmissionStatus().isBlank()) {
 
-            document.setSubmissionStatus("NOT_SUBMITTED");
+            document.setSubmissionStatus(DocumentStatus.NOT_SUBMITTED);
         }
 
         // 提出状況に応じた日付を確認する
@@ -360,8 +361,8 @@ public class DocumentService {
         String status = document.getSubmissionStatus();
 
         if (status != null && !status.isBlank()
-                && !status.equals("NOT_SUBMITTED")
-                && !status.equals("SUBMITTED")) {
+                && !status.equals(DocumentStatus.NOT_SUBMITTED)
+                && !status.equals(DocumentStatus.SUBMITTED)) {
 
             throw new IllegalArgumentException(
                     "提出状況の指定が正しくありません。");
@@ -399,6 +400,6 @@ public class DocumentService {
      */
     private boolean isSubmitted(Document document) {
 
-        return "SUBMITTED".equals(document.getSubmissionStatus());
+        return DocumentStatus.SUBMITTED.equals(document.getSubmissionStatus());
     }
 }

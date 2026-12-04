@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import com.careertrack.constant.ApplicationStatus;
 import com.careertrack.model.Application;
 import com.careertrack.model.Company;
 import com.careertrack.service.ApplicationService;
@@ -88,7 +89,7 @@ public class ApplicationController {
 
             Application application = new Application();
             application.setCompanyId(companyId);
-            application.setStatus("INTERESTED");
+            application.setStatus(ApplicationStatus.INTERESTED);
 
             model.addAttribute("application", application);
         }
@@ -126,8 +127,8 @@ public class ApplicationController {
             applicationService.register(userId, application);
 
             redirectAttributes.addFlashAttribute(
-                "applicationSuccessMessage",
-                "応募情報を登録しました。");
+                    "applicationSuccessMessage",
+                    "応募情報を登録しました。");
 
             return "redirect:/companies/" + companyId;
 
@@ -229,8 +230,8 @@ public class ApplicationController {
                     || !companyId.equals(existingApplication.getCompanyId())) {
 
                 redirectAttributes.addFlashAttribute(
-                    "applicationErrorMessage",
-                    "更新対象の応募情報が見つかりません。");
+                        "applicationErrorMessage",
+                        "更新対象の応募情報が見つかりません。");
 
                 return "redirect:/companies/" + companyId;
             }
@@ -244,8 +245,8 @@ public class ApplicationController {
                     application);
 
             redirectAttributes.addFlashAttribute(
-                "applicationSuccessMessage",
-                "応募情報を更新しました。");
+                    "applicationSuccessMessage",
+                    "応募情報を更新しました。");
 
             return "redirect:/companies/" + companyId;
 
@@ -321,13 +322,13 @@ public class ApplicationController {
     private List<Map<String, String>> getStatuses() {
 
         return List.of(
-                Map.of("value", "INTERESTED", "label", "気になる企業"),
-                Map.of("value", "SCOUT", "label", "スカウト"),
-                Map.of("value", "CASUAL_INTERVIEW", "label", "カジュアル面談"),
-                Map.of("value", "DOCUMENTS", "label", "書類選考"),
-                Map.of("value", "INTERVIEW", "label", "面接"),
-                Map.of("value", "ACCEPTED", "label", "採用"),
-                Map.of("value", "REJECTED", "label", "不採用"),
-                Map.of("value", "DECLINED", "label", "辞退"));
+                Map.of("value", ApplicationStatus.INTERESTED, "label", "気になる企業"),
+                Map.of("value", ApplicationStatus.SCOUT, "label", "スカウト"),
+                Map.of("value", ApplicationStatus.CASUAL_INTERVIEW, "label", "カジュアル面談"),
+                Map.of("value", ApplicationStatus.DOCUMENTS, "label", "書類選考"),
+                Map.of("value", ApplicationStatus.INTERVIEW, "label", "面接"),
+                Map.of("value", ApplicationStatus.ACCEPTED, "label", "採用"),
+                Map.of("value", ApplicationStatus.REJECTED, "label", "不採用"),
+                Map.of("value", ApplicationStatus.DECLINED, "label", "辞退"));
     }
 }

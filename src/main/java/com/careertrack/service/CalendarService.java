@@ -10,6 +10,8 @@ import java.util.List;
 
 import org.springframework.stereotype.Service;
 
+import com.careertrack.constant.DocumentStatus;
+import com.careertrack.constant.CalendarConstants;
 import com.careertrack.dto.ApplicationListItem;
 import com.careertrack.dto.CalendarDay;
 import com.careertrack.dto.CalendarEvent;
@@ -18,7 +20,6 @@ import com.careertrack.model.Document;
 import com.careertrack.model.Interview;
 import com.careertrack.model.Reply;
 import com.careertrack.util.DateUtils;
-import com.careertrack.constant.CalendarConstants;
 
 /**
  * カレンダー画面に表示する予定情報を取得・集約するサービスクラス。
@@ -31,11 +32,6 @@ import com.careertrack.constant.CalendarConstants;
  */
 @Service
 public class CalendarService {
-
-    /**
-     * 面談・面接の標準表示時間（分）
-     */
-    private static final int DEFAULT_DURATION_MINUTES = 60;
 
     private final CompanyService companyService;
     private final InterviewService interviewService;
@@ -142,7 +138,7 @@ public class CalendarService {
         for (Document document : documents) {
 
             // 提出済みの書類は表示しない
-            if ("SUBMITTED".equals(
+            if (DocumentStatus.SUBMITTED.equals(
                     document.getSubmissionStatus())) {
 
                 continue;
@@ -395,7 +391,7 @@ public class CalendarService {
 
                     // 27:00を超えないように表示時間を調整
                     int durationMinutes = Math.min(
-                            DEFAULT_DURATION_MINUTES,
+                            CalendarConstants.DEFAULT_DURATION_MINUTES,
                             totalMinutes - startMinutes);
 
                     // カレンダー表示用の情報を設定

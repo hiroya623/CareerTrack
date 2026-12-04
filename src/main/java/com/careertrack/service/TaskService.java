@@ -9,6 +9,7 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
+import com.careertrack.constant.ApplicationStatus;
 import com.careertrack.dto.ApplicationListItem;
 import com.careertrack.dto.CompanyListItem;
 import com.careertrack.dto.TaskListItem;
@@ -317,15 +318,15 @@ public class TaskService {
 
         return switch (status) {
 
-            case "INTERESTED" -> "応募検討";
+            case ApplicationStatus.INTERESTED -> "応募検討";
 
-            case "SCOUT" -> "スカウト対応";
+            case ApplicationStatus.SCOUT -> "スカウト対応";
 
-            case "CASUAL_INTERVIEW" -> "カジュアル面談選考状況";
+            case ApplicationStatus.CASUAL_INTERVIEW -> "カジュアル面談選考状況";
 
-            case "DOCUMENTS" -> "書類選考状況";
+            case ApplicationStatus.DOCUMENTS -> "書類選考状況";
 
-            case "INTERVIEW" -> "面接選考状況";
+            case ApplicationStatus.INTERVIEW -> "面接選考状況";
 
             default -> null;
         };

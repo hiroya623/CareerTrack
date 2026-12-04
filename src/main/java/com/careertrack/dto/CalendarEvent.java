@@ -2,6 +2,8 @@ package com.careertrack.dto;
 
 import java.util.Date;
 
+import com.careertrack.constant.CalendarConstants;
+
 /**
  * カレンダー画面に表示する予定情報を管理するDTOクラス。
  *
@@ -12,7 +14,7 @@ import java.util.Date;
  */
 public class CalendarEvent {
 
-   /**
+    /**
      * 予定の種類
      *
      * INTERVIEW：面談・面接
@@ -29,7 +31,7 @@ public class CalendarEvent {
     private String title;
 
     /**
-     * 予定の日付
+     * 予定の日付または日時
      */
     private Date eventDate;
 
@@ -73,7 +75,7 @@ public class CalendarEvent {
      *
      * 面談・面接は原則60分とする。
      */
-    private int durationMinutes = 60;
+    private int durationMinutes = CalendarConstants.DEFAULT_DURATION_MINUTES;
 
     /**
      * デフォルトコンストラクタ
